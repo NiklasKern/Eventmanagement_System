@@ -76,4 +76,14 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
     public long countEnabledByRoleId(UUID roleId) {
         return jpa.countByRoleIdAndEnabledTrue(roleId);
     }
+
+    @Override
+    public boolean existsByCustomerId(UUID customerId) {
+        return jpa.existsByCustomerId(customerId);
+    }
+
+    @Override
+    public boolean existsByOrganizerId(UUID organizerId) {
+        return jpa.existsByOrganizerId(organizerId);
+    }
 }

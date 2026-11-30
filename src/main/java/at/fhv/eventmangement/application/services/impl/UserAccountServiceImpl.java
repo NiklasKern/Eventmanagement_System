@@ -61,7 +61,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserAccountDto createAccount(UserAccountForm form) throws UserAccountAlreadyExistsException, RoleNotFoundException,
-            CustomerNotFoundException, EventOrganizerNotFoundException {
+            CustomerNotFoundException, EventOrganizerNotFoundException, AccountAlreadyLinkedException {
 
         String username = normalize(form.getUsername());
 
@@ -74,8 +74,16 @@ public class UserAccountServiceImpl implements UserAccountService {
         Customer customer = form.getCustomerId() == null ? null : customerRepository.findById(form.getCustomerId())
                 .orElseThrow(CustomerNotFoundException::new);
 
+        if (customer != null && userAccountRepository.existsByCustomerId(customer.getId())) {
+            throw new AccountAlreadyLinkedException("This customer is already linked to another account");
+        }
+
         EventOrganizer organizer = form.getOrganizerId() == null ? null : eventOrganizerRepository.findById(form.getOrganizerId())
                 .orElseThrow(EventOrganizerNotFoundException::new);
+
+        if (organizer != null && userAccountRepository.existsByOrganizerId(organizer.getId())) {
+            throw new AccountAlreadyLinkedException("This event organizer is already linked to another account");
+        }
 
         UserAccount account = UserAccount.builder()
                 .username(username)

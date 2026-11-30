@@ -15,4 +15,7 @@ public interface UserAccountRepository {
 
     long countByRoleId(UUID roleId);
     long countEnabledByRoleId(UUID roleId);
+
+    boolean existsByCustomerId(UUID customerId);
+    boolean existsByOrganizerId(UUID organizerId);
 }

@@ -14,4 +14,7 @@ public interface UserAccountJpaRepository extends JpaRepository<UserAccountEntit
 
     long countByRoleId(UUID roleId);
     long countByRoleIdAndEnabledTrue(UUID roleId);
+
+    boolean existsByCustomerId(UUID customerId);
+    boolean existsByOrganizerId(UUID organizerId);
 }

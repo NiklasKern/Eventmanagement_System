@@ -16,7 +16,7 @@ public interface UserAccountService {
 
     UserAccountDto createAccount(@Valid UserAccountForm form)
             throws RoleNotFoundException, UserAccountAlreadyExistsException,
-            CustomerNotFoundException, EventOrganizerNotFoundException;
+            CustomerNotFoundException, EventOrganizerNotFoundException, AccountAlreadyLinkedException;
 
     UserAccountDto changeRole(UUID accountId, UUID roleId)
             throws UserAccountNotFoundException, RoleNotFoundException, ProtectedRoleException;

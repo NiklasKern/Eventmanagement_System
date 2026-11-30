@@ -88,7 +88,7 @@ public class UserAccountController {
         } catch (RoleNotFoundException ex) {
             bindingResult.rejectValue("roleId", "unknown", ex.getMessage());
             return FORM;
-        } catch (CustomerNotFoundException | EventOrganizerNotFoundException ex) {
+        } catch (CustomerNotFoundException | EventOrganizerNotFoundException | AccountAlreadyLinkedException ex) {
             bindingResult.reject("link", ex.getMessage());
             return FORM;
         }

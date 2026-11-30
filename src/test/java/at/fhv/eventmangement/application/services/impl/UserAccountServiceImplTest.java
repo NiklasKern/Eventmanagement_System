@@ -3,8 +3,11 @@ package at.fhv.eventmangement.application.services.impl;
 import at.fhv.eventmangement.application.form.UserAccountForm;
 import at.fhv.eventmangement.application.mappers.UserAccountMapper;
 import at.fhv.eventmangement.application.services.PasswordHasher;
+import at.fhv.eventmangement.domain.exceptions.AccountAlreadyLinkedException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.UserAccountAlreadyExistsException;
+import at.fhv.eventmangement.domain.model.Customer;
+import at.fhv.eventmangement.domain.model.EventOrganizer;
 import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.model.UserAccount;
 import at.fhv.eventmangement.domain.repositories.CustomerRepository;
@@ -24,7 +27,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 class UserAccountServiceImplTest {
@@ -79,6 +81,23 @@ class UserAccountServiceImplTest {
     }
 
     @Test
+    void createAccount_rejectsCustomerThatIsAlreadyLinked() {
+        Role customerRole = role(Role.CUSTOMER);
+        Customer linkedCustomer = Customer.builder().id(UUID.randomUUID()).build();
+        when(roleRepository.findById(customerRole.getId())).thenReturn(Optional.of(customerRole));
+        when(customerRepository.findById(linkedCustomer.getId())).thenReturn(Optional.of(linkedCustomer));
+        when(userAccountRepository.existsByCustomerId(linkedCustomer.getId())).thenReturn(true);
+
+        UserAccountForm form = form("second-login", customerRole.getId());
+        form.setCustomerId(linkedCustomer.getId());
+
+        assertThatThrownBy(() -> service.createAccount(form))
+                .isInstanceOf(AccountAlreadyLinkedException.class)
+                .hasMessageContaining("customer");
+        verify(userAccountRepository, never()).save(any());
+    }
+
+    @Test
     void disable_refusesTheLastEnabledAdmin() {
         UserAccount admin = account(role(Role.ADMIN));
         when(userAccountRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
@@ -88,6 +107,24 @@ class UserAccountServiceImplTest {
                 .isInstanceOf(ProtectedRoleException.class);
         verify(userAccountRepository, never()).save(any());
     }
+
+    @Test
+    void createAccount_rejectsOrganizerThatIsAlreadyLinked() {
+        Role providerRole = role(Role.EVENT_PROVIDER);
+        EventOrganizer linkedOrganizer = EventOrganizer.builder().id(UUID.randomUUID()).build();
+        when(roleRepository.findById(providerRole.getId())).thenReturn(Optional.of(providerRole));
+        when(eventOrganizerRepository.findById(linkedOrganizer.getId())).thenReturn(Optional.of(linkedOrganizer));
+        when(userAccountRepository.existsByOrganizerId(linkedOrganizer.getId())).thenReturn(true);
+
+        UserAccountForm form = form("second-provider", providerRole.getId());
+        form.setOrganizerId(linkedOrganizer.getId());
+
+        assertThatThrownBy(() -> service.createAccount(form))
+                .isInstanceOf(AccountAlreadyLinkedException.class)
+                .hasMessageContaining("organizer");
+        verify(userAccountRepository, never()).save(any());
+    }
+
 
     @Test
     void disable_allowsAnAdminWhenAnotherOneRemains() throws Exception {
