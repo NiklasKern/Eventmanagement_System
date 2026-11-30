@@ -165,12 +165,11 @@ public class EventServiceImpl implements EventService {
         if (account.hasPermission(Permissions.EDIT_ALL_EVENTS)) {
             return getAllEvents();
         }
-        if (account.getOrganizer() == null) {
-            return List.of();
+        if (account.getOrganizer() != null) {
+            return eventRepository.findByEventOrganizerId(account.getOrganizer()
+                    .getId()).stream().map(eventMapper::toDto).toList();
         }
-        return eventRepository.findByEventOrganizerId(account.getOrganizer().getId()).stream()
-                .map(eventMapper::toDto)
-                .toList();
+        return List.of();
     }
 
     // Edit form: only open it if the user may save it afterwards
