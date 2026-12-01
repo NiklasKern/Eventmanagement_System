@@ -198,11 +198,69 @@ class UserAccountServiceImplTest {
 
         PasswordChangeForm form = new PasswordChangeForm();
         form.setNewPassword("Changed#2026");
-        form.setConfirmPassword("Changed#2026");
+        form.setConfirmedPassword("Changed#2026");
 
         service.changePassword(anna.getId(), form);
 
         assertThat(anna.getPasswordHash()).isEqualTo("$argon2id$new");
         verify(sessionInvalidator).invalidateSessionsOf("someone");
+    }
+
+    @Test
+    void changeLinks_linksAFreeCustomer() throws Exception {
+        UserAccount anna = account(role(Role.CUSTOMER));
+        Customer customer = Customer.builder().id(UUID.randomUUID()).build();
+        when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
+        when(customerRepository.findById(customer.getId())).thenReturn(Optional.of(customer));
+        when(userAccountRepository.existsByCustomerId(customer.getId())).thenReturn(false);
+
+        service.changeLinks(anna.getId(), customer.getId(), null);
+
+        assertThat(anna.getCustomer()).isSameAs(customer);
+        assertThat(anna.getOrganizer()).isNull();
+        verify(userAccountRepository).save(anna);
+    }
+
+    @Test
+    void changeLinks_keepingTheOwnCustomer_isAllowed() throws Exception {
+        Customer customer = Customer.builder().id(UUID.randomUUID()).build();
+        UserAccount anna = UserAccount.builder().id(UUID.randomUUID()).username("anna")
+                .role(role(Role.CUSTOMER)).customer(customer).build();
+        when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
+        when(customerRepository.findById(customer.getId())).thenReturn(Optional.of(customer));
+
+        service.changeLinks(anna.getId(), customer.getId(), null);
+
+        assertThat(anna.getCustomer()).isSameAs(customer);
+        // own link → no "already linked" check needed
+        verify(userAccountRepository, never()).existsByCustomerId(any());
+    }
+
+    @Test
+    void changeLinks_rejectsCustomerOfAnotherAccount() {
+        UserAccount anna = account(role(Role.CUSTOMER));
+        Customer taken = Customer.builder().id(UUID.randomUUID()).build();
+        when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
+        when(customerRepository.findById(taken.getId())).thenReturn(Optional.of(taken));
+        when(userAccountRepository.existsByCustomerId(taken.getId())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.changeLinks(anna.getId(), taken.getId(), null))
+                .isInstanceOf(AccountAlreadyLinkedException.class);
+        verify(userAccountRepository, never()).save(any());
+    }
+
+    @Test
+    void changeLinks_nullRemovesTheLinks() throws Exception {
+        UserAccount provider = UserAccount.builder().id(UUID.randomUUID()).username("provider")
+                .role(role(Role.EVENT_PROVIDER))
+                .organizer(EventOrganizer.builder().id(UUID.randomUUID()).build())
+                .build();
+        when(userAccountRepository.findById(provider.getId())).thenReturn(Optional.of(provider));
+
+        service.changeLinks(provider.getId(), null, null);
+
+        assertThat(provider.getCustomer()).isNull();
+        assertThat(provider.getOrganizer()).isNull();
+        verify(userAccountRepository).save(provider);
     }
 }

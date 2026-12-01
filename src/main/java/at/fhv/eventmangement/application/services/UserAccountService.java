@@ -21,6 +21,11 @@ public interface UserAccountService {
     UserAccountDto changeRole(UUID accountId, UUID roleId)
             throws UserAccountNotFoundException, RoleNotFoundException, ProtectedRoleException;
 
+    // customerId or organizerId null = remove the link
+    UserAccountDto changeLinks(UUID accountId, UUID customerId, UUID organizerId)
+            throws UserAccountNotFoundException, CustomerNotFoundException,
+            EventOrganizerNotFoundException, AccountAlreadyLinkedException;
+
     void disable(UUID accountId) throws UserAccountNotFoundException, ProtectedRoleException;
 
     void enable(UUID accountId) throws UserAccountNotFoundException;

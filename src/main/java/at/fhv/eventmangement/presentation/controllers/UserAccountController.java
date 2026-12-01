@@ -164,4 +164,19 @@ public class UserAccountController {
         }
         return REDIRECT_LIST;
     }
+
+    @PostMapping("/{id}/links")
+    public String changeLinks(@PathVariable UUID id,
+                              @RequestParam(required = false) UUID customerId,
+                              @RequestParam(required = false) UUID organizerId,
+                              RedirectAttributes redirectAttributes) {
+        try {
+            UserAccountDto account = userAccountService.changeLinks(id, customerId, organizerId);
+            redirectAttributes.addFlashAttribute("successMessage", "Links of '" + account.username() + "' saved");
+        } catch (UserAccountNotFoundException | CustomerNotFoundException
+                 | EventOrganizerNotFoundException | AccountAlreadyLinkedException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return REDIRECT_LIST;
+    }
 }

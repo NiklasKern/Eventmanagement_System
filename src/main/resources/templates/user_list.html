@@ -17,7 +17,7 @@
             <div class="PageTitleText">
                 <span class="Eyebrow">Administration</span>
                 <h1>Users</h1>
-                <p>Create accounts and decide which role each person has.</p>
+                <p>Create accounts, decide which role each person has and who they act for.</p>
             </div>
             <a class="CreateEventButton" th:href="@{/admin/users/new}">
                 <span class="Plus">+</span>
@@ -36,6 +36,7 @@
                 <tr>
                     <th>Username</th>
                     <th>Role</th>
+                    <th>Linked to</th>
                     <th>Status</th>
                     <th></th>
                 </tr>
@@ -45,11 +46,26 @@
                     <td><span class="EventName" th:text="${a.username}">anna</span></td>
                     <td>
                         <form th:action="@{/admin/users/{id}/role(id=${a.id})}" method="post" class="InlineForm">
-                            <select name="roleId">
+                            <select name="roleId" aria-label="Role">
                                 <option th:each="r : ${roles}" th:value="${r.id}" th:text="${r.name}"
                                         th:selected="${r.id == a.roleId}">Customer</option>
                             </select>
                             <button type="submit" class="LinkButton">Change</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form th:action="@{/admin/users/{id}/links(id=${a.id})}" method="post" class="InlineForm">
+                            <select name="customerId" aria-label="Linked customer">
+                                <option value="">– no customer –</option>
+                                <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.contactInfo.name}"
+                                        th:selected="${c.id == a.customerId}">test-customer</option>
+                            </select>
+                            <select name="organizerId" aria-label="Linked event organizer">
+                                <option value="">– no organizer –</option>
+                                <option th:each="o : ${organizers}" th:value="${o.id}" th:text="${o.contactInfo.name}"
+                                        th:selected="${o.id == a.organizerId}">test-organizer</option>
+                            </select>
+                            <button type="submit" class="LinkButton">Save</button>
                         </form>
                     </td>
                     <td>

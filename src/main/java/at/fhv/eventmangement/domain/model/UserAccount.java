@@ -26,6 +26,11 @@ public class UserAccount extends BaseModel {
         this.role = Objects.requireNonNull(newRole, "Role must not be null");
     }
 
+    public void changeLinks(Customer newCustomer, EventOrganizer newOrganizer) {
+        this.customer = newCustomer;
+        this.organizer = newOrganizer;
+    }
+
     public void changePasswordHash(String newPasswordHash) {
         this.passwordHash = Objects.requireNonNull(newPasswordHash, "Password can not be null");
     }

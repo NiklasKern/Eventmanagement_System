@@ -5,6 +5,7 @@ import at.fhv.eventmangement.application.services.CustomerService;
 import at.fhv.eventmangement.application.services.EventOrganizerService;
 import at.fhv.eventmangement.application.services.RoleService;
 import at.fhv.eventmangement.application.services.UserAccountService;
+import at.fhv.eventmangement.domain.exceptions.AccountAlreadyLinkedException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.UserAccountAlreadyExistsException;
 import at.fhv.eventmangement.presentation.security.SecurityConfig;
@@ -120,6 +121,34 @@ class UserAccountControllerTest {
                         .param("roleId", roleId.toString()))
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute("errorMessage", "Last admin can not be disabled or given another role"));
+    }
+
+    @Test
+    void changeLinks_savesAndRedirects() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        when(userAccountService.changeLinks(accountId, customerId, null)).thenReturn(
+                new UserAccountDto(accountId, "anna", true, roleId, "Customer", customerId, null));
+
+        mockMvc.perform(post("/admin/users/{id}/links", accountId).with(csrf())
+                        .param("customerId", customerId.toString())
+                        .param("organizerId", ""))
+                .andExpect(redirectedUrl("/admin/users"))
+                .andExpect(flash().attribute("successMessage", "Links of 'anna' saved"));
+
+        verify(userAccountService).changeLinks(accountId, customerId, null);
+    }
+
+    @Test
+    void changeLinks_alreadyLinked_redirectsWithError() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        when(userAccountService.changeLinks(accountId, customerId, null))
+                .thenThrow(new AccountAlreadyLinkedException("This customer is already linked to another account"));
+
+        mockMvc.perform(post("/admin/users/{id}/links", accountId).with(csrf())
+                        .param("customerId", customerId.toString())
+                        .param("organizerId", ""))
+                .andExpect(redirectedUrl("/admin/users"))
+                .andExpect(flash().attribute("errorMessage", "This customer is already linked to another account"));
     }
 
     @Test

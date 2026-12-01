@@ -79,19 +79,9 @@ public class UserAccountServiceImpl implements UserAccountService {
 
         Role role = roleRepository.findById(form.getRoleId()).orElseThrow(RoleNotFoundException::new);
 
-        Customer customer = form.getCustomerId() == null ? null : customerRepository.findById(form.getCustomerId())
-                .orElseThrow(CustomerNotFoundException::new);
-
-        if (customer != null && userAccountRepository.existsByCustomerId(customer.getId())) {
-            throw new AccountAlreadyLinkedException("This customer is already linked to another account");
-        }
-
-        EventOrganizer organizer = form.getOrganizerId() == null ? null : eventOrganizerRepository.findById(form.getOrganizerId())
-                .orElseThrow(EventOrganizerNotFoundException::new);
-
-        if (organizer != null && userAccountRepository.existsByOrganizerId(organizer.getId())) {
-            throw new AccountAlreadyLinkedException("This event organizer is already linked to another account");
-        }
+        // new account → nothing is linked yet
+        Customer customer = linkableCustomer(form.getCustomerId(), null);
+        EventOrganizer organizer = linkableOrganizer(form.getOrganizerId(), null);
 
         UserAccount account = UserAccount.builder()
                 .username(username)
@@ -117,10 +107,25 @@ public class UserAccountServiceImpl implements UserAccountService {
         account.changeRole(newRole);
         UserAccount saved = userAccountRepository.save(account);
 
-        // logged-in user gets the permissions of the new role on the next request
+        // logged-in user gets the permissions of the new role on the next request, no new login needed
         sessionPermissionUpdater.updatePermissions(account.getUsername(), newRole.getPermissions());
 
         return userAccountMapper.toDto(saved);
+    }
+
+    // Links are read from the database on every request, so the user does not need to log in again
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserAccountDto changeLinks(UUID accountId, UUID customerId, UUID organizerId)
+            throws UserAccountNotFoundException, CustomerNotFoundException,
+            EventOrganizerNotFoundException, AccountAlreadyLinkedException {
+        UserAccount account = findAccount(accountId);
+
+        Customer customer = linkableCustomer(customerId, account.getCustomer());
+        EventOrganizer organizer = linkableOrganizer(organizerId, account.getOrganizer());
+
+        account.changeLinks(customer, organizer);
+        return userAccountMapper.toDto(userAccountRepository.save(account));
     }
 
     @Override
@@ -131,7 +136,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         account.disable();
         userAccountRepository.save(account);
 
-        // a disabled user must lose access immediately
+        // a disabled user must lose access immediately, not only when the session times out
         sessionInvalidator.invalidateSessionsOf(account.getUsername());
     }
 
@@ -152,6 +157,37 @@ public class UserAccountServiceImpl implements UserAccountService {
 
         // whoever is logged in with the old password gets logged out
         sessionInvalidator.invalidateSessionsOf(account.getUsername());
+    }
+
+    // Customer to link (null = no customer). A customer can only belong to one account
+    private Customer linkableCustomer(UUID customerId, Customer currentlyLinked)
+            throws CustomerNotFoundException, AccountAlreadyLinkedException {
+        if (customerId == null) {
+            return null;
+        }
+        Customer customer = customerRepository.findById(customerId).orElseThrow(CustomerNotFoundException::new);
+
+        boolean alreadyLinkedToThisAccount = currentlyLinked != null && currentlyLinked.getId().equals(customerId);
+        if (!alreadyLinkedToThisAccount && userAccountRepository.existsByCustomerId(customerId)) {
+            throw new AccountAlreadyLinkedException("This customer is already linked to another account");
+        }
+        return customer;
+    }
+
+    // Same for organizers
+    private EventOrganizer linkableOrganizer(UUID organizerId, EventOrganizer currentlyLinked)
+            throws EventOrganizerNotFoundException, AccountAlreadyLinkedException {
+        if (organizerId == null) {
+            return null;
+        }
+        EventOrganizer organizer = eventOrganizerRepository.findById(organizerId)
+                .orElseThrow(EventOrganizerNotFoundException::new);
+
+        boolean alreadyLinkedToThisAccount = currentlyLinked != null && currentlyLinked.getId().equals(organizerId);
+        if (!alreadyLinkedToThisAccount && userAccountRepository.existsByOrganizerId(organizerId)) {
+            throw new AccountAlreadyLinkedException("This event organizer is already linked to another account");
+        }
+        return organizer;
     }
 
     private void ensureNotLastAdmin(UserAccount account) throws ProtectedRoleException {
