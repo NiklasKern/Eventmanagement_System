@@ -26,6 +26,9 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class EventServiceImpl implements EventService {
 
+    private static final String NOT_LINKED_MESSAGE =
+            "Your account is not linked to an event organizer yet. Please contact an administrator.";
+
     private final EventRepository eventRepository;
     private final EventCategoryRepository eventCategoryRepository;
     private final EventOrganizerRepository eventOrganizerRepository;
@@ -172,6 +175,14 @@ public class EventServiceImpl implements EventService {
         return List.of();
     }
 
+    // Creating needs an organizer: the own linked one, or EDIT_ALL_EVENTS to choose one in the form
+    @Override
+    public boolean canCreateEvents(String username) {
+        return userAccountRepository.findByUsername(username)
+                .map(account -> account.getOrganizer() != null || account.hasPermission(Permissions.EDIT_ALL_EVENTS))
+                .orElse(false);
+    }
+
     // Edit form: only open it if the user may save it afterwards
     @Override
     public EventDto getEventForEdit(UUID id, String username) throws EventNotFoundException, NotEventOwnerException {
@@ -217,14 +228,20 @@ public class EventServiceImpl implements EventService {
     // Providers always create for their own organizer.
     // Users with EDIT_ALL_EVENTS (Event Management, Admin) may choose one in the form.
     private EventOrganizer organizerFor(UserAccount account, UUID chosenOrganizerId) throws EventOrganizerNotFoundException {
-        if (chosenOrganizerId != null && account.hasPermission(Permissions.EDIT_ALL_EVENTS)) {
+        boolean mayChoose = account.hasPermission(Permissions.EDIT_ALL_EVENTS);
+
+        if (chosenOrganizerId != null && mayChoose) {
             return eventOrganizerRepository.findById(chosenOrganizerId)
                     .orElseThrow(EventOrganizerNotFoundException::new);
         }
-        if (account.getOrganizer() == null) {
-            throw new EventOrganizerNotFoundException("Your account is not linked to an event organizer, please choose one");
+        if (account.getOrganizer() != null) {
+            return account.getOrganizer();
         }
-        return account.getOrganizer();
+        if (mayChoose) {
+            throw new EventOrganizerNotFoundException("Please choose an organizer");
+        }
+        // provider without link: cannot choose one, only an admin can fix this
+        throw new EventOrganizerNotFoundException(NOT_LINKED_MESSAGE);
     }
 
     private static String blankToNull(String text) {

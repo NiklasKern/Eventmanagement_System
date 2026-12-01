@@ -14,10 +14,16 @@
 <div th:replace="~{fragments/navigation :: nav}"></div>
 <main class="event-form">
     <h1>Create an Event</h1>
-    <p class="subtitle">Fill in the details to create your event.</p>
+
+    <div class="FlashMessage FlashError" role="alert" th:if="${missingOrganizer}">
+        Your account is not linked to an event organizer yet, so you cannot create events.
+        Please contact an administrator to link your account.
+    </div>
+
+    <p class="subtitle" th:unless="${missingOrganizer}">Fill in the details to create your event.</p>
 
     <form th:action="@{/event/manage/create}" th:object="${event}"
-          method="post">
+          method="post" th:unless="${missingOrganizer}">
         <div class="form-group">
             <label for="name">Event name *</label>
             <input type="text"
@@ -82,7 +88,7 @@
             <span class="error" th:if="${#fields.hasErrors('eventCategoryId')}" th:errors="*{eventCategoryId}"></span>
         </div>
 
-        <!-- Only for Event Management / Admin: providers always create for their own organizer -->
+        <!-- Only for Event Management or Admin: providers always create for their own organizer -->
         <div class="form-group" th:if="${#sets.contains(permissions, 'EDIT_ALL_EVENTS')}">
             <label for="eventOrganizerId">Organizer</label>
             <select th:field="*{eventOrganizerId}">

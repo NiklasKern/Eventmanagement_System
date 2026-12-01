@@ -21,7 +21,7 @@
                 <p>Create and edit outdoor events, and view booking details.</p>
             </div>
             <a class="CreateEventButton" th:href="@{/event/manage/create}"
-               th:if="${#sets.contains(permissions, 'EVENT_CREATE')}">
+               th:if="${#sets.contains(permissions, 'EVENT_CREATE') and not missingOrganizer}">
                 <span class="Plus">+</span>
                 <span>Create event</span>
             </a>
@@ -35,6 +35,12 @@
         <div class="FlashMessage FlashError" role="alert"
              th:if="${errorMessage}" th:text="${errorMessage}">
             Something went wrong
+        </div>
+
+        <!-- Provider without linked organizer: explanation why there is no "Create event" button -->
+        <div class="FlashMessage FlashError" role="alert" th:if="${missingOrganizer}">
+            Your account is not linked to an event organizer yet, so you cannot create or manage events.
+            Please contact an administrator to link your account.
         </div>
 
         <div class="EmptyState" th:if="${#lists.isEmpty(events)}">

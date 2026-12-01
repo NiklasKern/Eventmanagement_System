@@ -293,15 +293,58 @@ class EventServiceImplTest {
     }
 
     @Test
-    void addEvent_accountWithoutOrganizer_isRejected() throws Exception {
+    void addEvent_providerWithoutOrganizer_isToldToContactAnAdmin() throws Exception {
         EventForm form = validForm();
         when(eventCategoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
         loggedIn(null, Permissions.EVENT_CREATE);
 
         assertThatThrownBy(() -> eventService.addEvent(form, USERNAME))
                 .isInstanceOf(EventOrganizerNotFoundException.class)
-                .hasMessageContaining("not linked to an event organizer");
+                .hasMessageContaining("not linked to an event organizer")
+                .hasMessageContaining("contact an administrator");
         verify(eventRepository, never()).save(any());
+    }
+
+    @Test
+    void addEvent_editAllWithoutChoosing_isAskedToChooseAnOrganizer() throws Exception {
+        EventForm form = validForm();
+        when(eventCategoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+        loggedIn(null, Permissions.EVENT_CREATE, Permissions.EDIT_ALL_EVENTS);
+
+        assertThatThrownBy(() -> eventService.addEvent(form, USERNAME))
+                .isInstanceOf(EventOrganizerNotFoundException.class)
+                .hasMessage("Please choose an organizer");
+        verify(eventRepository, never()).save(any());
+    }
+
+    // canCreateEvents
+
+    @Test
+    void canCreateEvents_providerWithOrganizer_isTrue() {
+        loggedIn(organizer, Permissions.EVENT_CREATE);
+
+        assertThat(eventService.canCreateEvents(USERNAME)).isTrue();
+    }
+
+    @Test
+    void canCreateEvents_providerWithoutOrganizer_isFalse() {
+        loggedIn(null, Permissions.EVENT_CREATE);
+
+        assertThat(eventService.canCreateEvents(USERNAME)).isFalse();
+    }
+
+    @Test
+    void canCreateEvents_editAllWithoutOrganizer_isTrue() {
+        loggedIn(null, Permissions.EVENT_CREATE, Permissions.EDIT_ALL_EVENTS);
+
+        assertThat(eventService.canCreateEvents(USERNAME)).isTrue();
+    }
+
+    @Test
+    void canCreateEvents_unknownUser_isFalse() {
+        when(userAccountRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+
+        assertThat(eventService.canCreateEvents("ghost")).isFalse();
     }
 
     // getEventForEdit

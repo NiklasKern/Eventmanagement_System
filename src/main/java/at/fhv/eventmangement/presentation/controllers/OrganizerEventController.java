@@ -63,20 +63,22 @@ public class OrganizerEventController {
     // Shows the events the logged-in user may manage
     @GetMapping("/events")
     public String getAllEventsTemplate(Model model, Authentication authentication) {
-        List<EventDto> events = eventService.getManagedEvents(authentication.getName());
-        model.addAttribute("events", events);
+        String username = authentication.getName();
+        model.addAttribute("events", eventService.getManagedEvents(username));
+        model.addAttribute("missingOrganizer", !eventService.canCreateEvents(username));
         return MY_EVENTS;
     }
 
     // Form starts with one empty date row
     @GetMapping(CREATE)
-    public String createEvent(Model model) {
+    public String createEvent(Model model, Authentication authentication) {
+        model.addAttribute("missingOrganizer", !eventService.canCreateEvents(authentication.getName()));
+
         EventForm form = new EventForm();
         form.getEventDates().add(new EventDateForm());
         model.addAttribute("event", form);
         return ADD_EVENT;
     }
-
     // Saves new event from Create Event form
     // On error shows form again with invalid fields marked
     // On success redirect to event list

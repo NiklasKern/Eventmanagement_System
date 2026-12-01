@@ -57,6 +57,8 @@ class OrganizerEventControllerTest {
     void setUp() {
         when(eventCategoryService.getAllEventCategories())
                 .thenReturn(List.of(new EventCategoryDto(categoryId, "Hiking")));
+        // default: the mock user may create events (linked organizer or EDIT_ALL_EVENTS)
+        when(eventService.canCreateEvents("user")).thenReturn(true);
     }
 
     private static String futureStart() {
@@ -89,6 +91,18 @@ class OrganizerEventControllerTest {
                 .andExpect(model().attribute("categories", List.of(new EventCategoryDto(categoryId, "Hiking"))))
                 .andExpect(content().string(containsString("Create an Event")))
                 .andExpect(content().string(containsString("Hiking")));
+    }
+
+    @Test
+    void createEventForm_withoutOrganizer_showsContactAdminMessageInsteadOfForm() throws Exception {
+        when(eventService.canCreateEvents("user")).thenReturn(false);
+
+        mockMvc.perform(get("/event/manage/create"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("add_event"))
+                .andExpect(model().attribute("missingOrganizer", true))
+                .andExpect(content().string(containsString("Please contact an administrator")))
+                .andExpect(content().string(not(containsString("action=\"/event/manage/create\""))));
     }
 
 
@@ -261,5 +275,16 @@ class OrganizerEventControllerTest {
 
         mockMvc.perform(get("/events"))
                 .andExpect(content().string(containsString("You have not created any events yet.")));
+    }
+
+    @Test
+    void eventList_withoutOrganizer_hidesCreateButtonAndShowsMessage() throws Exception {
+        when(eventService.canCreateEvents("user")).thenReturn(false);
+        when(eventService.getManagedEvents("user")).thenReturn(List.of());
+
+        mockMvc.perform(get("/events"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Please contact an administrator")))
+                .andExpect(content().string(not(containsString("href=\"/event/manage/create\""))));
     }
 }

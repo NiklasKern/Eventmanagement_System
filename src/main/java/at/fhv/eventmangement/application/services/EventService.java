@@ -23,6 +23,8 @@ public interface EventService {
 
     List<EventDto> getManagedEvents(String username);
 
+    boolean canCreateEvents(String username);
+
     EventDto addEvent(@Valid EventForm form, String username)
             throws EventAlreadyExistsException, EventCategoryNotFoundException, EventOrganizerNotFoundException;
 
