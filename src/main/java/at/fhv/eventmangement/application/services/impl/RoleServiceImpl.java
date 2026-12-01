@@ -4,12 +4,14 @@ import at.fhv.eventmangement.application.dto.RoleDto;
 import at.fhv.eventmangement.application.form.RoleForm;
 import at.fhv.eventmangement.application.mappers.RoleMapper;
 import at.fhv.eventmangement.application.services.RoleService;
+import at.fhv.eventmangement.application.services.SessionPermissionUpdater;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
 import at.fhv.eventmangement.domain.exceptions.RoleNotFoundException;
 import at.fhv.eventmangement.domain.model.Permissions;
 import at.fhv.eventmangement.domain.model.Role;
+import at.fhv.eventmangement.domain.model.UserAccount;
 import at.fhv.eventmangement.domain.repositories.RoleRepository;
 import at.fhv.eventmangement.domain.repositories.UserAccountRepository;
 import org.springframework.stereotype.Service;
@@ -28,13 +30,16 @@ public class RoleServiceImpl implements RoleService {
     private final RoleRepository roleRepository;
     private final UserAccountRepository userAccountRepository;
     private final RoleMapper roleMapper;
+    private final SessionPermissionUpdater sessionPermissionUpdater;
 
     public RoleServiceImpl(RoleRepository roleRepository,
                            UserAccountRepository userAccountRepository,
-                           RoleMapper roleMapper) {
+                           RoleMapper roleMapper,
+                           SessionPermissionUpdater sessionPermissionUpdater) {
         this.roleMapper = roleMapper;
         this.roleRepository = roleRepository;
         this.userAccountRepository = userAccountRepository;
+        this.sessionPermissionUpdater = sessionPermissionUpdater;
     }
 
     @Override
@@ -80,10 +85,20 @@ public class RoleServiceImpl implements RoleService {
             throw new RoleAlreadyExistsException();
         }
 
+        Set<Permissions> permissionsBefore = role.getPermissions() == null ? Set.of() : Set.copyOf(role.getPermissions());
+
         role.changeDetails(name, blankToNull(form.getDescription()));
         role.changePermissions(toEnumSet(form.getPermissions()));
+        Role saved = roleRepository.save(role);
 
-        return roleMapper.toDto(roleRepository.save(role));
+        // everyone with this role gets the new permissions on their next request
+        if (!permissionsBefore.equals(role.getPermissions())) {
+            for (UserAccount account : userAccountRepository.findByRoleId(id)) {
+                sessionPermissionUpdater.updatePermissions(account.getUsername(), role.getPermissions());
+            }
+        }
+
+        return roleMapper.toDto(saved);
     }
 
     @Override

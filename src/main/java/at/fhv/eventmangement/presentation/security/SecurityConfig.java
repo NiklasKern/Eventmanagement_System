@@ -5,15 +5,39 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 import static at.fhv.eventmangement.domain.model.Permissions.*;
 
 @Configuration
 public class SecurityConfig {
 
+    // Keeps track of who is logged in with which session
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SessionRegistry sessionRegistry() {
+        return new SessionRegistryImpl();
+    }
+
+    // Tells the registry when a session ends otherwise old entries stay in memory
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
+
+    // New permissions waiting for the next request of a session
+    @Bean
+    public PendingPermissionUpdates pendingPermissionUpdates(SessionRegistry sessionRegistry) {
+        return new PendingPermissionUpdates(sessionRegistry);
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   SessionRegistry sessionRegistry,
+                                                   PendingPermissionUpdates pendingPermissionUpdates) throws Exception {
         http
                 // Order matters: the FIRST matching rule wins, so specific URLs come before general ones
                 .authorizeHttpRequests(auth -> auth
@@ -27,9 +51,6 @@ public class SecurityConfig {
 
                         // every logged-in user
                         .requestMatchers("/access-denied").authenticated()
-
-                        // every logged-in user: main page (its sections depend on the permissions)
-                        .requestMatchers("/", "/home", "/access-denied").authenticated()
 
                         // organizer pages
                         .requestMatchers("/event/manage/create").hasAuthority(EVENT_CREATE.name())
@@ -66,6 +87,16 @@ public class SecurityConfig {
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout")
                         .permitAll())
+
+                // register every login session; -1 = no limit on parallel logins.
+                // An expired session is logged out on its next request.
+                .sessionManagement(session -> session
+                        .maximumSessions(-1)
+                        .sessionRegistry(sessionRegistry)
+                        .expiredUrl("/login?expired"))
+
+                // changed permissions are applied before the permission check of the request
+                .addFilterBefore(new PermissionRefreshFilter(pendingPermissionUpdates), AuthorizationFilter.class)
 
                 // logged in, but missing the permission → our own page instead of a bare 403
                 .exceptionHandling(ex -> ex.accessDeniedPage("/access-denied"))

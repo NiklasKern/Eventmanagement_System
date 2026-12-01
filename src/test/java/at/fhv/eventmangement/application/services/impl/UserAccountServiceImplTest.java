@@ -1,13 +1,17 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.application.form.PasswordChangeForm;
 import at.fhv.eventmangement.application.form.UserAccountForm;
 import at.fhv.eventmangement.application.mappers.UserAccountMapper;
 import at.fhv.eventmangement.application.services.PasswordHasher;
+import at.fhv.eventmangement.application.services.SessionInvalidator;
+import at.fhv.eventmangement.application.services.SessionPermissionUpdater;
 import at.fhv.eventmangement.domain.exceptions.AccountAlreadyLinkedException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.UserAccountAlreadyExistsException;
 import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.model.EventOrganizer;
+import at.fhv.eventmangement.domain.model.Permissions;
 import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.model.UserAccount;
 import at.fhv.eventmangement.domain.repositories.CustomerRepository;
@@ -21,11 +25,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.EnumSet;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,6 +44,8 @@ class UserAccountServiceImplTest {
     @Mock private EventOrganizerRepository eventOrganizerRepository;
     @Mock private PasswordHasher passwordHasher;
     @Mock private UserAccountMapper userAccountMapper;
+    @Mock private SessionInvalidator sessionInvalidator;
+    @Mock private SessionPermissionUpdater sessionPermissionUpdater;
 
     @InjectMocks
     private UserAccountServiceImpl service;
@@ -98,17 +107,6 @@ class UserAccountServiceImplTest {
     }
 
     @Test
-    void disable_refusesTheLastEnabledAdmin() {
-        UserAccount admin = account(role(Role.ADMIN));
-        when(userAccountRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
-        when(userAccountRepository.countEnabledByRoleId(admin.getRole().getId())).thenReturn(1L);
-
-        assertThatThrownBy(() -> service.disable(admin.getId()))
-                .isInstanceOf(ProtectedRoleException.class);
-        verify(userAccountRepository, never()).save(any());
-    }
-
-    @Test
     void createAccount_rejectsOrganizerThatIsAlreadyLinked() {
         Role providerRole = role(Role.EVENT_PROVIDER);
         EventOrganizer linkedOrganizer = EventOrganizer.builder().id(UUID.randomUUID()).build();
@@ -125,6 +123,17 @@ class UserAccountServiceImplTest {
         verify(userAccountRepository, never()).save(any());
     }
 
+    @Test
+    void disable_refusesTheLastEnabledAdmin() {
+        UserAccount admin = account(role(Role.ADMIN));
+        when(userAccountRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
+        when(userAccountRepository.countEnabledByRoleId(admin.getRole().getId())).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.disable(admin.getId()))
+                .isInstanceOf(ProtectedRoleException.class);
+        verify(userAccountRepository, never()).save(any());
+        verify(sessionInvalidator, never()).invalidateSessionsOf(anyString());
+    }
 
     @Test
     void disable_allowsAnAdminWhenAnotherOneRemains() throws Exception {
@@ -136,6 +145,18 @@ class UserAccountServiceImplTest {
 
         assertThat(admin.isEnabled()).isFalse();
         verify(userAccountRepository).save(admin);
+        verify(sessionInvalidator).invalidateSessionsOf("someone");
+    }
+
+    @Test
+    void disable_normalAccount_needsNoAdminCheck_andEndsItsSessions() throws Exception {
+        UserAccount anna = account(role(Role.CUSTOMER));
+        when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
+
+        service.disable(anna.getId());
+
+        assertThat(anna.isEnabled()).isFalse();
+        verify(sessionInvalidator).invalidateSessionsOf("someone");
     }
 
     @Test
@@ -148,15 +169,40 @@ class UserAccountServiceImplTest {
 
         assertThatThrownBy(() -> service.changeRole(admin.getId(), customer.getId()))
                 .isInstanceOf(ProtectedRoleException.class);
+        verify(sessionPermissionUpdater, never()).updatePermissions(anyString(), any());
+        verify(sessionInvalidator, never()).invalidateSessionsOf(anyString());
     }
 
     @Test
-    void disable_normalAccount_needsNoAdminCheck() throws Exception {
+    void changeRole_updatesPermissionsWithoutLogout() throws Exception {
+        UserAccount anna = account(role(Role.CUSTOMER));
+        Role provider = Role.builder().id(UUID.randomUUID()).name(Role.EVENT_PROVIDER)
+                .permissions(EnumSet.of(Permissions.EVENT_VIEW, Permissions.EVENT_CREATE)).build();
+        when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
+        when(roleRepository.findById(provider.getId())).thenReturn(Optional.of(provider));
+        when(userAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.changeRole(anna.getId(), provider.getId());
+
+        assertThat(anna.getRole()).isSameAs(provider);
+        verify(sessionPermissionUpdater).updatePermissions("someone",
+                EnumSet.of(Permissions.EVENT_VIEW, Permissions.EVENT_CREATE));
+        verify(sessionInvalidator, never()).invalidateSessionsOf(anyString());
+    }
+
+    @Test
+    void changePassword_logsOutTheAccount() throws Exception {
         UserAccount anna = account(role(Role.CUSTOMER));
         when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
+        when(passwordHasher.hash("Changed#2026")).thenReturn("$argon2id$new");
 
-        service.disable(anna.getId());
+        PasswordChangeForm form = new PasswordChangeForm();
+        form.setNewPassword("Changed#2026");
+        form.setConfirmPassword("Changed#2026");
 
-        assertThat(anna.isEnabled()).isFalse();
+        service.changePassword(anna.getId(), form);
+
+        assertThat(anna.getPasswordHash()).isEqualTo("$argon2id$new");
+        verify(sessionInvalidator).invalidateSessionsOf("someone");
     }
 }

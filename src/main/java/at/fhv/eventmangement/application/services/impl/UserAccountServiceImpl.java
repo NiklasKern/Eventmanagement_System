@@ -5,6 +5,8 @@ import at.fhv.eventmangement.application.form.PasswordChangeForm;
 import at.fhv.eventmangement.application.form.UserAccountForm;
 import at.fhv.eventmangement.application.mappers.UserAccountMapper;
 import at.fhv.eventmangement.application.services.PasswordHasher;
+import at.fhv.eventmangement.application.services.SessionInvalidator;
+import at.fhv.eventmangement.application.services.SessionPermissionUpdater;
 import at.fhv.eventmangement.application.services.UserAccountService;
 import at.fhv.eventmangement.domain.exceptions.*;
 import at.fhv.eventmangement.domain.model.Customer;
@@ -33,19 +35,25 @@ public class UserAccountServiceImpl implements UserAccountService {
     private final EventOrganizerRepository eventOrganizerRepository;
     private final PasswordHasher passwordHasher;
     private final UserAccountMapper userAccountMapper;
+    private final SessionInvalidator sessionInvalidator;
+    private final SessionPermissionUpdater sessionPermissionUpdater;
 
     public UserAccountServiceImpl(UserAccountRepository userAccountRepository,
                                   RoleRepository roleRepository,
                                   CustomerRepository customerRepository,
                                   EventOrganizerRepository eventOrganizerRepository,
                                   PasswordHasher passwordHasher,
-                                  UserAccountMapper userAccountMapper) {
+                                  UserAccountMapper userAccountMapper,
+                                  SessionInvalidator sessionInvalidator,
+                                  SessionPermissionUpdater sessionPermissionUpdater) {
         this.customerRepository = customerRepository;
         this.userAccountRepository = userAccountRepository;
         this.roleRepository = roleRepository;
         this.eventOrganizerRepository = eventOrganizerRepository;
         this.passwordHasher = passwordHasher;
         this.userAccountMapper = userAccountMapper;
+        this.sessionInvalidator = sessionInvalidator;
+        this.sessionPermissionUpdater = sessionPermissionUpdater;
     }
 
     @Override
@@ -107,8 +115,12 @@ public class UserAccountServiceImpl implements UserAccountService {
             ensureNotLastAdmin(account);
         }
         account.changeRole(newRole);
+        UserAccount saved = userAccountRepository.save(account);
 
-        return userAccountMapper.toDto(userAccountRepository.save(account));
+        // logged-in user gets the permissions of the new role on the next request
+        sessionPermissionUpdater.updatePermissions(account.getUsername(), newRole.getPermissions());
+
+        return userAccountMapper.toDto(saved);
     }
 
     @Override
@@ -118,6 +130,9 @@ public class UserAccountServiceImpl implements UserAccountService {
         ensureNotLastAdmin(account);
         account.disable();
         userAccountRepository.save(account);
+
+        // a disabled user must lose access immediately
+        sessionInvalidator.invalidateSessionsOf(account.getUsername());
     }
 
     @Override
@@ -134,6 +149,9 @@ public class UserAccountServiceImpl implements UserAccountService {
         UserAccount account = findAccount(accountId);
         account.changePasswordHash(passwordHasher.hash(form.getNewPassword()));
         userAccountRepository.save(account);
+
+        // whoever is logged in with the old password gets logged out
+        sessionInvalidator.invalidateSessionsOf(account.getUsername());
     }
 
     private void ensureNotLastAdmin(UserAccount account) throws ProtectedRoleException {

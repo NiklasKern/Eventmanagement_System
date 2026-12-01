@@ -11,6 +11,7 @@
     <h1>Log in</h1>
     <p class="field-error" th:if="${param.error}">Wrong username or password.</p>
     <p class="subtitle" th:if="${param.logout}">You have been logged out.</p>
+    <p class="subtitle" th:if="${param.expired}">Your session has ended. Please log in again.</p>
 
     <form th:action="@{/login}" method="post">
         <div class="form-group">

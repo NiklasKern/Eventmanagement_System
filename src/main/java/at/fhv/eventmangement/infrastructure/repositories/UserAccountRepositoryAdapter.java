@@ -63,6 +63,11 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
     }
 
     @Override
+    public List<UserAccount> findByRoleId(UUID roleId) {
+        return jpa.findByRoleId(roleId).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public boolean existsByUsernameIgnoreCase(String username) {
         return jpa.existsByUsernameIgnoreCase(username);
     }

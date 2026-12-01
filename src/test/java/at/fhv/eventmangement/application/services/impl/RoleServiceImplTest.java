@@ -2,11 +2,13 @@ package at.fhv.eventmangement.application.services.impl;
 
 import at.fhv.eventmangement.application.form.RoleForm;
 import at.fhv.eventmangement.application.mappers.RoleMapper;
+import at.fhv.eventmangement.application.services.SessionPermissionUpdater;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
 import at.fhv.eventmangement.domain.model.Permissions;
 import at.fhv.eventmangement.domain.model.Role;
+import at.fhv.eventmangement.domain.model.UserAccount;
 import at.fhv.eventmangement.domain.repositories.RoleRepository;
 import at.fhv.eventmangement.domain.repositories.UserAccountRepository;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -24,6 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -34,6 +38,7 @@ class RoleServiceImplTest {
     @Mock private RoleRepository roleRepository;
     @Mock private UserAccountRepository userAccountRepository;
     @Mock private RoleMapper roleMapper;
+    @Mock private SessionPermissionUpdater sessionPermissionUpdater;
 
     @InjectMocks
     private RoleServiceImpl service;
@@ -69,6 +74,36 @@ class RoleServiceImplTest {
                 new RoleForm(Role.ADMIN, null, Set.of(Permissions.EVENT_VIEW))))
                 .isInstanceOf(ProtectedRoleException.class);
         verify(roleRepository, never()).save(any());
+    }
+
+    @Test
+    void updateRole_withChangedPermissions_updatesEveryoneWithThatRole() throws Exception {
+        Role auditor = Role.builder().id(UUID.randomUUID()).name("Auditor")
+                .permissions(EnumSet.of(Permissions.EVENT_VIEW)).build();
+        UserAccount anna = UserAccount.builder().id(UUID.randomUUID()).username("anna").role(auditor).build();
+        UserAccount ben = UserAccount.builder().id(UUID.randomUUID()).username("ben").role(auditor).build();
+        when(roleRepository.findById(auditor.getId())).thenReturn(Optional.of(auditor));
+        when(roleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(userAccountRepository.findByRoleId(auditor.getId())).thenReturn(List.of(anna, ben));
+
+        service.updateRole(auditor.getId(),
+                new RoleForm("Auditor", null, Set.of(Permissions.EVENT_VIEW, Permissions.VIEW_ALL_BOOKINGS)));
+
+        Set<Permissions> expected = EnumSet.of(Permissions.EVENT_VIEW, Permissions.VIEW_ALL_BOOKINGS);
+        verify(sessionPermissionUpdater).updatePermissions("anna", expected);
+        verify(sessionPermissionUpdater).updatePermissions("ben", expected);
+    }
+
+    @Test
+    void updateRole_onlyRenamed_changesNoSessions() throws Exception {
+        Role auditor = Role.builder().id(UUID.randomUUID()).name("Auditor")
+                .permissions(EnumSet.of(Permissions.EVENT_VIEW)).build();
+        when(roleRepository.findById(auditor.getId())).thenReturn(Optional.of(auditor));
+        when(roleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateRole(auditor.getId(), new RoleForm("Reviewer", "new name", Set.of(Permissions.EVENT_VIEW)));
+
+        verify(sessionPermissionUpdater, never()).updatePermissions(anyString(), any());
     }
 
     @Test

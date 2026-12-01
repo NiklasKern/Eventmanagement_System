@@ -11,6 +11,7 @@ public interface UserAccountRepository {
     Optional<UserAccount> findById(UUID id);
     Optional<UserAccount> findByUsername(String username);
     List<UserAccount> findAll();
+    List<UserAccount> findByRoleId(UUID roleId);
     boolean existsByUsernameIgnoreCase(String username);
 
     long countByRoleId(UUID roleId);

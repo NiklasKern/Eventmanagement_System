@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +22,6 @@ import static org.springframework.security.test.web.servlet.response.SecurityMoc
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-// Real login against db
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -86,9 +86,52 @@ class LoginIntegrationTest {
     }
 
     @Test
+    void disablingAnAccount_endsItsActiveSession() throws Exception {
+        Role customer = roleRepository.findByName(Role.CUSTOMER).orElseThrow();
+        var account = userAccountService.createAccount(UserAccountForm.builder()
+                .username("active").password("Active#2026").confirmPassword("Active#2026")
+                .roleId(customer.getId()).build());
+        MockHttpSession session = loginAndKeepSession("active", "Active#2026");
+        mockMvc.perform(get("/access-denied").session(session)).andExpect(status().isOk());
+
+        userAccountService.disable(account.id());
+
+        // same session, next click → logged out
+        mockMvc.perform(get("/access-denied").session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?expired"));
+    }
+
+    @Test
+    void changingTheRole_appliesNewPermissionsWithoutLogout() throws Exception {
+        Role customer = roleRepository.findByName(Role.CUSTOMER).orElseThrow();
+        Role provider = roleRepository.findByName(Role.EVENT_PROVIDER).orElseThrow();
+        var account = userAccountService.createAccount(UserAccountForm.builder()
+                .username("switcher").password("Switch#2026").confirmPassword("Switch#2026")
+                .roleId(customer.getId()).build());
+        MockHttpSession session = loginAndKeepSession("switcher", "Switch#2026");
+
+        // customer: no access to the organizer list
+        mockMvc.perform(get("/events").session(session)).andExpect(status().isForbidden());
+
+        userAccountService.changeRole(account.id(), provider.getId());
+
+        // same session, no new login: the provider permissions apply right away
+        mockMvc.perform(get("/events").session(session))
+                .andExpect(status().isOk())
+                .andExpect(authenticated().withUsername("switcher"));
+    }
+
+    @Test
     void logout_endsTheSession() throws Exception {
         mockMvc.perform(logout())
                 .andExpect(unauthenticated())
                 .andExpect(redirectedUrl("/login?logout"));
+    }
+
+    private MockHttpSession loginAndKeepSession(String username, String password) throws Exception {
+        return (MockHttpSession) mockMvc.perform(formLogin("/login").user(username).password(password))
+                .andExpect(authenticated())
+                .andReturn().getRequest().getSession(false);
     }
 }
