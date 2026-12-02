@@ -3,6 +3,7 @@ package at.fhv.eventmangement.domain.model;
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyCancelledException;
 import at.fhv.eventmangement.domain.exceptions.EventNotBookableException;
 import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
+import java.time.LocalDateTime;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
@@ -55,5 +56,43 @@ public class Event extends BaseModel{
     //Calculates the total price for the given number of places//
     public BigDecimal calculatePrice(int places) {
         return this.price.multiply(BigDecimal.valueOf(places));
+    }
+
+    //Checks whether this event already has the given name (case-insensitive).
+     //
+    public boolean hasName(String otherName) {
+        return this.name != null && this.name.equalsIgnoreCase(otherName);
+    }
+
+    //Creates a new event date linked to this event.
+
+    public EventDate createDate(LocalDateTime startTime, LocalDateTime endTime) {
+        return EventDate.builder()
+                .event(this)
+                .startTime(startTime)
+                .endTime(endTime)
+                .build();
+    }
+
+    //Updates the event's details and replaces its scheduled dates.
+
+    public void updateDetails(
+            String name,
+            String description,
+            String location,
+            BigDecimal price,
+            int minParticipants,
+            int maxParticipants,
+            EventCategory category,
+            List<EventDate> updatedDates) {
+        this.name = name != null ? name.trim() : null;
+        this.description = description != null ? description : "";
+        this.location = location;
+        this.price = price;
+        this.minParticipants = minParticipants;
+        this.maxParticipants = maxParticipants;
+        this.eventCategory = category;
+        this.eventDates.clear();
+        this.eventDates.addAll(updatedDates);
     }
 }
