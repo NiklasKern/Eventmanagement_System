@@ -1,10 +1,12 @@
 package at.fhv.eventmangement.application.form;
 
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.application.validation.StrongPassword;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -25,10 +27,10 @@ public class UserAccountForm {
     private String confirmPassword;
 
     @NotNull(message = "please fill mandatory fields")
-    private UUID roleId;
+    private RoleId roleId;
 
-    private UUID customerId;
-    private UUID organizerId;
+    private CustomerId customerId;
+    private EventOrganizerId organizerId;
 
     @AssertTrue(message = "Passwords do not match")
     public boolean isPasswordConfirmed() {

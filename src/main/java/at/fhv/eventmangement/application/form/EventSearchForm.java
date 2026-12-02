@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.form;
 
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.*;
@@ -7,7 +8,6 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -17,7 +17,7 @@ import java.util.UUID;
 public class EventSearchForm {
     private String text;
     private String location;
-    private UUID categoryId;
+    private EventCategoryId categoryId;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate dateFrom;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
