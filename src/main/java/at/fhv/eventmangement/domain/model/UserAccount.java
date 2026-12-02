@@ -5,6 +5,10 @@ import lombok.Getter;
 import lombok.experimental.SuperBuilder;
 import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
+import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
+
+import java.util.Locale;
+import java.util.UUID;
 
 import java.util.Objects;
 
@@ -19,6 +23,56 @@ public class UserAccount extends BaseModel {
 
     private Customer customer;
     private EventOrganizer organizer;
+
+    // Normalizes a username by trimming whitespace and converting it to lowercase.
+
+    public static String normalizeUsername(String username) {
+        return username.trim().toLowerCase(Locale.ROOT);
+    }
+
+    //Creates a new enabled user account with a normalized username.
+
+    public static UserAccount create(
+            String username,
+            String passwordHash,
+            Role role,
+            Customer customer,
+            EventOrganizer organizer) {
+        return UserAccount.builder()
+                .username(normalizeUsername(username))
+                .passwordHash(passwordHash)
+                .enabled(true)
+                .role(role)
+                .customer(customer)
+                .organizer(organizer)
+                .build();
+    }
+
+    //Checks whether this account is currently enabled and holds the admin role.
+
+    public boolean isEnabledAdmin() {
+        return this.enabled && this.role != null && this.role.isAdmin();
+    }
+
+    // Ensures this account is not the last remaining enabled admin before disabling or demoting it.
+
+    public void ensureNotLastAdmin(long enabledAdminCount) throws ProtectedRoleException {
+        if (isEnabledAdmin() && enabledAdminCount <= 1) {
+            throw new ProtectedRoleException("Last admin can not be disabled or given another role");
+        }
+    }
+
+    // Checks whether this account is already linked to the given customer ID.
+
+    public boolean isLinkedToCustomer(UUID customerId) {
+        return this.customer != null && customerId != null && customerId.equals(this.customer.getId());
+    }
+
+    //Checks whether this account is already linked to the given event organizer ID.
+
+    public boolean isLinkedToOrganizer(UUID organizerId) {
+        return this.organizer != null && organizerId != null && organizerId.equals(this.organizer.getId());
+    }
 
     public boolean hasPermission(Permissions permissions) {
         return enabled && role != null && role.hasPermission(permissions);
