@@ -30,10 +30,10 @@ class AccountUserDetailsServiceTest {
     private AccountUserDetailsService service;
 
     private static UserAccount anna(boolean enabled) {
-        Role customer = Role.builder().name(Role.CUSTOMER)
-                .permissions(EnumSet.of(Permissions.EVENT_VIEW, Permissions.BOOK_EVENTS)).build();
-        return UserAccount.builder().username("anna").passwordHash("$argon2id$hash")
-                .enabled(enabled).role(customer).build();
+        Role customer = Role.create().setName(Role.CUSTOMER)
+                .setPermissions(EnumSet.of(Permissions.EVENT_VIEW, Permissions.BOOK_EVENTS));
+        return UserAccount.create().setUsername("anna").setPasswordHash("$argon2id$hash")
+                .setEnabled(enabled).setRole(customer);
     }
 
     @Test

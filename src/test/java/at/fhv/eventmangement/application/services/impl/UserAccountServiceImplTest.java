@@ -64,7 +64,7 @@ class UserAccountServiceImplTest {
 
     private static UserAccountForm form(String username, RoleId roleId) {
         return UserAccountForm.builder()
-                .username(username).password("Secret#2026").confirmPassword("Secret#2026").roleId(roleId).build();
+                .username(username).password("Secret#2026").confirmPassword("Secret#2026").roleId(roleId.id()).build();
     }
 
     @Test
@@ -102,7 +102,7 @@ class UserAccountServiceImplTest {
         when(userAccountRepository.existsByCustomerId(linkedCustomer.getId())).thenReturn(true);
 
         UserAccountForm form = form("second-login", customerRole.getId());
-        form.setCustomerId(linkedCustomer.getId());
+        form.setCustomerId(linkedCustomer.getId().id());
 
         assertThatThrownBy(() -> service.createAccount(form))
                 .isInstanceOf(AccountAlreadyLinkedException.class)
@@ -119,7 +119,7 @@ class UserAccountServiceImplTest {
         when(userAccountRepository.existsByOrganizerId(linkedOrganizer.getId())).thenReturn(true);
 
         UserAccountForm form = form("second-provider", providerRole.getId());
-        form.setOrganizerId(linkedOrganizer.getId());
+        form.setOrganizerId(linkedOrganizer.getId().id());
 
         assertThatThrownBy(() -> service.createAccount(form))
                 .isInstanceOf(AccountAlreadyLinkedException.class)

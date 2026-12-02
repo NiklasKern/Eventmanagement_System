@@ -59,7 +59,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 && form.getPlaces() != null && form.getPlaces() > 0 ? form.getPlaces() : 1;
 
         EventDate date = event.getEventDates().stream()
-                .filter(d -> d.getId() != null && d.getId().equals(form.getEventDateId()))
+                .filter(d -> d.getId() != null && d.getId().id().equals(form.getEventDateId()))
                 .findFirst()
                 .orElseGet(() -> EventDate.create());
         date.setEvent(event);

@@ -84,7 +84,7 @@ class CreateEventAcceptanceTest {
 
         categoryId = categoryService.getAllEventCategories().stream()
                 .filter(c -> c.categoryName().equals(CATEGORY))
-                .map(EventCategoryDto::id)
+                .map(c -> c.id().id())
                 .findFirst()
                 .orElseThrow();
     }
@@ -92,13 +92,13 @@ class CreateEventAcceptanceTest {
     private UUID providerRoleId() {
         return roleService.getAllRoles().stream()
                 .filter(role -> role.name().equals(Role.EVENT_PROVIDER))
-                .findFirst().orElseThrow().id();
+                .findFirst().orElseThrow().id().id();
     }
 
     private UUID defaultOrganizerId() {
         return organizerService.getAllOrganizers().stream()
                 .filter(organizer -> organizer.contactInfo().name().equals(EventmanagementApplicationRunner.DEFAULT_ORGANIZER))
-                .findFirst().orElseThrow().id();
+                .findFirst().orElseThrow().id().id();
     }
 
     private static String uniqueName() {

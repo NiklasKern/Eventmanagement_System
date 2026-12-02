@@ -80,11 +80,11 @@ public class UserAccountServiceImpl implements UserAccountService {
             throw new UserAccountAlreadyExistsException();
         }
 
-        Role role = roleRepository.findById(form.getRoleId()).orElseThrow(RoleNotFoundException::new);
+        Role role = roleRepository.findById(new RoleId(form.getRoleId())).orElseThrow(RoleNotFoundException::new);
 
         // new account → nothing is linked yet
-        Customer customer = linkableCustomer(form.getCustomerId(), null);
-        EventOrganizer organizer = linkableOrganizer(form.getOrganizerId(), null);
+        Customer customer = linkableCustomer(form.getCustomerId() == null ? null : new CustomerId(form.getCustomerId()), null);
+        EventOrganizer organizer = linkableOrganizer(form.getOrganizerId() == null ? null : new EventOrganizerId(form.getOrganizerId()), null);
 
         UserAccount account = UserAccount.create()
                 .setUsername(username)

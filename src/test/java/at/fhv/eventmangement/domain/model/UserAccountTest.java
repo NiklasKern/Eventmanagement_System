@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.domain.model;
 
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
@@ -10,16 +11,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 // Who may change which event (UserAccount.canEdit)
 class UserAccountTest {
 
-    private final EventOrganizer mine = EventOrganizer.builder().id(UUID.randomUUID()).build();
-    private final EventOrganizer other = EventOrganizer.builder().id(UUID.randomUUID()).build();
+    private final EventOrganizer mine = EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID()));
+    private final EventOrganizer other = EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID()));
 
     private static UserAccount account(EventOrganizer organizer, boolean enabled, Permissions... permissions) {
-        Role role = Role.builder().name("Test").permissions(EnumSet.of(permissions[0], permissions)).build();
-        return UserAccount.builder().username("anna").enabled(enabled).role(role).organizer(organizer).build();
+        Role role = Role.create().setName("Test").setPermissions(EnumSet.of(permissions[0], permissions));
+        return UserAccount.create().setUsername("anna").setEnabled(enabled).setRole(role).setOrganizer(organizer);
     }
 
     private static Event eventOf(EventOrganizer organizer) {
-        return Event.builder().name("Hike").eventOrganizer(organizer).build();
+        return Event.create().setName("Hike").setEventOrganizer(organizer);
     }
 
     @Test
@@ -39,7 +40,7 @@ class UserAccountTest {
 
     @Test
     void editOwn_comparesIdsNotObjects() {
-        EventOrganizer sameOrganizerLoadedAgain = EventOrganizer.builder().id(mine.getId()).build();
+        EventOrganizer sameOrganizerLoadedAgain = EventOrganizer.create().setId(mine.getId());
 
         assertThat(account(mine, true, Permissions.EDIT_OWN_EVENTS).canEdit(eventOf(sameOrganizerLoadedAgain))).isTrue();
     }

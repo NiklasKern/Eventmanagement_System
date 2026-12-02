@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventDateId;
 import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.application.dto.EventBookingDto;
@@ -59,7 +60,7 @@ public class EventBookingServiceImpl implements EventBookingService {
     public EventBookingDto book(EventId eventId, EventBookingForm form, String username)
             throws EventDateNotFoundException, EventNotBookableException, NotEnoughPlacesException, CustomerNotFoundException {
 
-        EventDate eventDate = eventDateRepository.findById(form.getEventDateId())
+        EventDate eventDate = eventDateRepository.findById(new EventDateId(form.getEventDateId()))
                 .filter(date -> date.getEvent().getId().equals(eventId))
                 .orElseThrow(EventDateNotFoundException::new);
 

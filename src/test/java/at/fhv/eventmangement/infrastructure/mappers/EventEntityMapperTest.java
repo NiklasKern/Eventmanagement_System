@@ -1,5 +1,8 @@
 package at.fhv.eventmangement.infrastructure.mappers;
 
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 import at.fhv.eventmangement.domain.model.ContactInfo;
 import at.fhv.eventmangement.domain.model.Event;
 import at.fhv.eventmangement.domain.model.EventCategory;
@@ -70,7 +73,7 @@ class EventEntityMapperTest {
 
         Event event = eventMapper.toDomain(entity);
 
-        assertThat(event.getId()).isEqualTo(entity.getId());
+        assertThat(event.getId().id()).isEqualTo(entity.getId());
         assertThat(event.getName()).isEqualTo("Summer Hike");
         assertThat(event.getDescription()).isEqualTo("A nice walk");
         assertThat(event.getLocation()).isEqualTo("Dornbirn");
@@ -78,42 +81,40 @@ class EventEntityMapperTest {
         assertThat(event.getMinParticipants()).isEqualTo(3);
         assertThat(event.getMaxParticipants()).isEqualTo(20);
         assertThat(event.getEventDates()).singleElement().satisfies(d -> {
-            assertThat(d.getId()).isEqualTo(date.getId());
+            assertThat(d.getId().id()).isEqualTo(date.getId());
             assertThat(d.getStartTime()).isEqualTo(date.getStartTime());
             assertThat(d.getEndTime()).isEqualTo(date.getEndTime());
         });
         assertThat(event.getEventStatus()).isEqualTo(EventStatus.ACTIVE);
         assertThat(event.getCreated()).isEqualTo(now);
         assertThat(event.getUpdated()).isEqualTo(now);
-        assertThat(event.getEventCategory().getId()).isEqualTo(category.getId());
+        assertThat(event.getEventCategory().getId().id()).isEqualTo(category.getId());
         assertThat(event.getEventCategory().getCategoryName()).isEqualTo("Hiking");
-        assertThat(event.getEventOrganizer().getId()).isEqualTo(organizer.getId());
+        assertThat(event.getEventOrganizer().getId().id()).isEqualTo(organizer.getId());
         assertThat(event.getEventOrganizer().getContactInfo().getName()).isEqualTo("Alpine Club");
     }
 
     @Test
     void toEntity_copiesFieldsButLeavesRelationsToTheAdapter() {
-        Event event = Event.builder()
-                .id(UUID.randomUUID())
-                .name("Summer Hike")
-                .location("Dornbirn")
-                .price(new BigDecimal("25.00"))
-                .minParticipants(3)
-                .maxParticipants(20)
-                .eventDates(List.of(EventDate.builder()
-                        .startTime(now.plusDays(10))
-                        .endTime(now.plusDays(10).plusHours(3))
-                        .build()))
-                .eventStatus(EventStatus.ACTIVE)
-                .eventCategory(category())
-                .eventOrganizer(organizer())
-                .created(now)
-                .updated(now)
-                .build();
+        Event event = Event.create()
+                .setId(new EventId(UUID.randomUUID()))
+                .setName("Summer Hike")
+                .setLocation("Dornbirn")
+                .setPrice(new BigDecimal("25.00"))
+                .setMinParticipants(3)
+                .setMaxParticipants(20)
+                .setEventDates(List.of(EventDate.create()
+                        .setStartTime(now.plusDays(10))
+                        .setEndTime(now.plusDays(10).plusHours(3))))
+                .setEventStatus(EventStatus.ACTIVE)
+                .setEventCategory(category())
+                .setEventOrganizer(organizer())
+                .setCreated(now)
+                .setUpdated(now);
 
         EventEntity entity = eventMapper.toEntity(event);
 
-        assertThat(entity.getId()).isEqualTo(event.getId());
+        assertThat(entity.getId()).isEqualTo(event.getId().id());
         assertThat(entity.getName()).isEqualTo("Summer Hike");
         assertThat(entity.getEventStatus()).isEqualTo(EventStatus.ACTIVE);
         assertThat(entity.getCreated()).isEqualTo(now);
@@ -145,14 +146,14 @@ class EventEntityMapperTest {
     }
 
     private EventCategory category() {
-        return EventCategory.builder()
-                .id(UUID.randomUUID()).categoryName("Hiking").created(now).updated(now).build();
+        return EventCategory.create()
+                .setId(new EventCategoryId(UUID.randomUUID())).setCategoryName("Hiking").setCreated(now).setUpdated(now);
     }
 
     private EventOrganizer organizer() {
-        return EventOrganizer.builder()
-                .id(UUID.randomUUID())
-                .contactInfo(new ContactInfo("Alpine Club", "Street 1", "a@b.at"))
-                .created(now).updated(now).build();
+        return EventOrganizer.create()
+                .setId(new EventOrganizerId(UUID.randomUUID()))
+                .setContactInfo(new ContactInfo("Alpine Club", "Street 1", "a@b.at"))
+                .setCreated(now).setUpdated(now);
     }
 }

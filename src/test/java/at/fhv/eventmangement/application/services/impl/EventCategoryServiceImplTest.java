@@ -37,7 +37,7 @@ class EventCategoryServiceImplTest {
     @Test
     void getAllEventCategories_mapsEveryCategory() throws Exception {
         LocalDateTime now = LocalDateTime.now();
-        EventCategory hiking = new EventCategory("Hiking");
+        EventCategory hiking = EventCategory.create().setCategoryName("Hiking");
         EventCategoryDto hikingDto = new EventCategoryDto(hiking.getId(), "Hiking");
         when(eventCategoryRepository.findAll()).thenReturn(List.of(hiking));
         when(eventCategoryMapper.toDto(hiking)).thenReturn(hikingDto);

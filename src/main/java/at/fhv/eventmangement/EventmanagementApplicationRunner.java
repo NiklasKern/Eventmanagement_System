@@ -82,8 +82,8 @@ public class EventmanagementApplicationRunner implements ApplicationRunner {
                 .username(DEMO_PROVIDER)
                 .password(DEMO_PROVIDER_PASSWORD)
                 .confirmPassword(DEMO_PROVIDER_PASSWORD)
-                .roleId(roleId(Role.EVENT_PROVIDER))
-                .organizerId(organizerId(DEFAULT_ORGANIZER))
+                .roleId(roleId(Role.EVENT_PROVIDER).id())
+                .organizerId(organizerId(DEFAULT_ORGANIZER).id())
                 .build());
 
         // Login "customer" → books for test-customer
@@ -91,8 +91,8 @@ public class EventmanagementApplicationRunner implements ApplicationRunner {
                 .username(DEMO_CUSTOMER)
                 .password(DEMO_CUSTOMER_PASSWORD)
                 .confirmPassword(DEMO_CUSTOMER_PASSWORD)
-                .roleId(roleId(Role.CUSTOMER))
-                .customerId(customerId(DEFAULT_CUSTOMER))
+                .roleId(roleId(Role.CUSTOMER).id())
+                .customerId(customerId(DEFAULT_CUSTOMER).id())
                 .build());
 
         eventCategoryService.addCategory(new EventCategoryForm(
@@ -111,13 +111,13 @@ public class EventmanagementApplicationRunner implements ApplicationRunner {
                 .minParticipants(3)
                 .maxParticipants(50)
                 .eventCategoryId(eventCategoryService
-                        .getAllEventCategories().getFirst().id())
+                        .getAllEventCategories().getFirst().id().id())
                 .build(), DEMO_PROVIDER);
 
         // Demo booking, so a customer gets notified when the event is changed
         EventDto event = eventService.getAllEvents().getFirst();
         eventBookingService.book(event.id(), EventBookingForm.builder()
-                .eventDateId(event.eventDates().getFirst().id())
+                .eventDateId(event.eventDates().getFirst().id().id())
                 .eventBookingType(EventBookingType.INDIVIDUAL)
                 .paymentMethod(PaymentMethod.CARD)
                 .build(), DEMO_CUSTOMER);

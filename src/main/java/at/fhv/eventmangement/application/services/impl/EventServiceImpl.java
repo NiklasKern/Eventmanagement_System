@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
 import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventDto;
@@ -106,10 +107,10 @@ public class EventServiceImpl implements EventService {
         }
 
         EventCategory category = eventCategoryRepository
-                .findById(eventForm.getEventCategoryId())
+                .findById(new EventCategoryId(eventForm.getEventCategoryId()))
                 .orElseThrow(EventCategoryNotFoundException::new);
 
-        EventOrganizer organizer = organizerFor(account(username), eventForm.getEventOrganizerId());
+        EventOrganizer organizer = organizerFor(account(username), eventForm.getEventOrganizerId() == null ? null : new EventOrganizerId(eventForm.getEventOrganizerId()));
 
         //Create new event to prevent unexpected input
         Event event = Event.create()
@@ -201,7 +202,7 @@ public class EventServiceImpl implements EventService {
                 .status(EventStatus.ACTIVE)
                 .text(blankToNull(searchForm.getText()))
                 .location(blankToNull(searchForm.getLocation()))
-                .categoryId(searchForm.getCategoryId())
+                .categoryId(searchForm.getCategoryId() == null ? null : new EventCategoryId(searchForm.getCategoryId()))
                 .from(firstDay == null ? null : firstDay.atStartOfDay())
                 .to(lastDay == null ? null : lastDay.plusDays(1).atStartOfDay())
                 .priceFrom(searchForm.getPriceFrom())

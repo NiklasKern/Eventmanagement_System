@@ -7,6 +7,7 @@ import at.fhv.eventmangement.application.dto.InvoiceReviewDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
 import at.fhv.eventmangement.application.form.InvoiceForm;
 import at.fhv.eventmangement.application.mappers.*;
+import at.fhv.eventmangement.domain.IDs.*;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.EventNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;
@@ -53,17 +54,15 @@ class InvoiceServiceImplTest {
 
     private InvoiceServiceImpl invoiceService;
 
-    private final UUID eventId = UUID.randomUUID();
-    private final UUID dateId = UUID.randomUUID();
+    private final EventId eventId = new EventId(UUID.randomUUID());
+    private final EventDateId dateId = new EventDateId(UUID.randomUUID());
     private Event event;
-    private final Customer anna = Customer.builder()
-            .id(UUID.randomUUID())
-            .contactInfo(new ContactInfo("Anna", "Street 1", "anna@example.com"))
-            .build();
-    private final Customer bernd = Customer.builder()
-            .id(UUID.randomUUID())
-            .contactInfo(new ContactInfo("Bernd", "Street 2", "bernd@example.com"))
-            .build();
+    private final Customer anna = Customer.create()
+            .setId(new CustomerId(UUID.randomUUID()))
+            .setContactInfo(new ContactInfo("Anna", "Street 1", "anna@example.com"));
+    private final Customer bernd = Customer.create()
+            .setId(new CustomerId(UUID.randomUUID()))
+            .setContactInfo(new ContactInfo("Bernd", "Street 2", "bernd@example.com"));
 
     @BeforeEach
     void setUp() {
@@ -72,47 +71,44 @@ class InvoiceServiceImplTest {
         invoiceService = new InvoiceServiceImpl(invoiceRepository, eventRepository, eventBookingRepository,
                 userAccountRepository, invoiceMapper, eventBookingMapper, eventMapper);
 
-        EventDate date = EventDate.builder()
-                .id(dateId)
-                .startTime(LocalDateTime.of(2027, 5, 1, 9, 0))
-                .endTime(LocalDateTime.of(2027, 5, 1, 17, 0))
-                .build();
-        event = Event.builder()
-                .id(eventId)
-                .name("Summer Hike")
-                .price(new BigDecimal("150.00"))
-                .eventDates(List.of(date))
-                .build();
+        EventDate date = EventDate.create()
+                .setId(dateId)
+                .setStartTime(LocalDateTime.of(2027, 5, 1, 9, 0))
+                .setEndTime(LocalDateTime.of(2027, 5, 1, 17, 0));
+        event = Event.create()
+                .setId(eventId)
+                .setName("Summer Hike")
+                .setPrice(new BigDecimal("150.00"))
+                .setEventDates(List.of(date));
     }
 
     private void eventAndCustomerExist() {
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
-        loggedIn(Customer.builder()
-                .contactInfo(new ContactInfo("Anna", "Street 1", "anna@example.com")).build());
+        loggedIn(Customer.create()
+                .setContactInfo(new ContactInfo("Anna", "Street 1", "anna@example.com")));
     }
 
     // The account of the logged-in user "anna", linked to the given customer (or none)
     private void loggedIn(Customer linkedCustomer) {
-        when(userAccountRepository.findByUsername("anna")).thenReturn(Optional.of(UserAccount.builder()
-                .username("anna").enabled(true).customer(linkedCustomer).build()));
+        when(userAccountRepository.findByUsername("anna")).thenReturn(Optional.of(UserAccount.create()
+                .setUsername("anna").setEnabled(true).setCustomer(linkedCustomer)));
     }
 
-    private Invoice interimInvoice(UUID id) {
+    private Invoice interimInvoice(InvoiceId id) {
         return Invoice.createInterim(PaymentMethod.CARD, List.of(InvoiceItem.withStandardVat("Hike", 2, new BigDecimal("100.00"))))
                 .setId(id)
-                .setBookingId(UUID.randomUUID())
+                .setBookingId(new EventBookingId(UUID.randomUUID()))
                 .setContactInfo(new ContactInfo("Anna", "Street 1", "anna@example.com"));
     }
 
-    private Invoice invoiceOf(Customer bookingCustomer, UUID id) {
+    private Invoice invoiceOf(Customer bookingCustomer, InvoiceId id) {
         Invoice invoice = interimInvoice(id);
         when(invoiceRepository.findById(id)).thenReturn(Optional.of(invoice));
         loggedIn(anna);
-        when(eventBookingRepository.findById(invoice.getBookingId())).thenReturn(Optional.of(EventBooking.builder()
-                .id(invoice.getBookingId())
-                .customer(bookingCustomer)
-                .eventDate(EventDate.builder().event(event).build())
-                .build()));
+        when(eventBookingRepository.findById(invoice.getBookingId())).thenReturn(Optional.of(EventBooking.create()
+                .setId(invoice.getBookingId())
+                .setCustomer(bookingCustomer)
+                .setEventDate(EventDate.create().setEvent(event))));
         return invoice;
     }
 
@@ -130,7 +126,7 @@ class InvoiceServiceImplTest {
     void preview_groupBooking_calculatesTotalsForAllPlaces() throws Exception {
         eventAndCustomerExist();
         EventBookingForm form = EventBookingForm.builder()
-                .eventDateId(dateId).eventBookingType(EventBookingType.GROUP).places(3)
+                .eventDateId(dateId.id()).eventBookingType(EventBookingType.GROUP).places(3)
                 .paymentMethod(PaymentMethod.CARD).build();
 
         InvoiceDto preview = invoiceService.previewInvoice(eventId, form, "anna");
@@ -169,7 +165,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void preview_unknownEvent_throws() {
-        UUID unknown = UUID.randomUUID();
+        EventId unknown = new EventId(UUID.randomUUID());
         when(eventRepository.findById(unknown)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> invoiceService.previewInvoice(unknown, new EventBookingForm(), "anna"))
@@ -188,7 +184,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void getInvoice_ownInvoice_returnsDtoWithTotals() throws Exception {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(anna, id);
 
         InvoiceDto dto = invoiceService.getInvoice(id, "anna");
@@ -200,7 +196,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void getInvoice_unknownId_throws() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         when(invoiceRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> invoiceService.getInvoice(id, "anna")).isInstanceOf(InvoiceNotFoundException.class);
@@ -208,7 +204,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void getInvoice_invoiceOfAnotherCustomer_isNotFound() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(bernd, id);
 
         assertThatThrownBy(() -> invoiceService.getInvoice(id, "anna")).isInstanceOf(InvoiceNotFoundException.class);
@@ -216,7 +212,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void getInvoice_accountWithoutCustomer_isNotFound() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         when(invoiceRepository.findById(id)).thenReturn(Optional.of(interimInvoice(id)));
         loggedIn(null);
 
@@ -226,15 +222,15 @@ class InvoiceServiceImplTest {
 
     @Test
     void getInvoiceForBooking_findsByBookingId() throws Exception {
-        UUID bookingId = UUID.randomUUID();
-        when(invoiceRepository.findByBookingId(bookingId)).thenReturn(Optional.of(interimInvoice(UUID.randomUUID())));
+        EventBookingId bookingId = new EventBookingId(UUID.randomUUID());
+        when(invoiceRepository.findByBookingId(bookingId)).thenReturn(Optional.of(interimInvoice(new InvoiceId(UUID.randomUUID()))));
 
         assertThat(invoiceService.getInvoiceForBooking(bookingId).invoiceStatus()).isEqualTo(InvoiceStatus.INTERM);
     }
 
     @Test
     void getInvoiceForBooking_missing_throws() {
-        UUID bookingId = UUID.randomUUID();
+        EventBookingId bookingId = new EventBookingId(UUID.randomUUID());
         when(invoiceRepository.findByBookingId(bookingId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> invoiceService.getInvoiceForBooking(bookingId))
@@ -243,7 +239,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void getInvoiceReview_containsInvoiceBookingAndEvent() throws Exception {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(anna, id);
         EventBookingDto bookingDto = mock(EventBookingDto.class);
         EventDto eventDto = mock(EventDto.class);
@@ -259,7 +255,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void getInvoiceReview_bookingMissing_throws() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         Invoice invoice = interimInvoice(id);
         when(invoiceRepository.findById(id)).thenReturn(Optional.of(invoice));
         loggedIn(anna);
@@ -271,7 +267,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void getInvoiceReview_invoiceOfAnotherCustomer_isNotFound() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(bernd, id);
 
         assertThatThrownBy(() -> invoiceService.getInvoiceReview(id, "anna"))
@@ -281,7 +277,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void requestChanges_changesAddressAndPayment_keepsPricesFromBooking() throws Exception {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(anna, id);
         savingWorks();
 
@@ -301,7 +297,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void requestChanges_invoiceOfAnotherCustomer_isNotFoundAndNotSaved() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(bernd, id);
 
         assertThatThrownBy(() -> invoiceService.requestChanges(id, changeForm(), "anna"))
@@ -311,7 +307,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void requestChanges_finalInvoice_throwsAndDoesNotSave() throws Exception {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(anna, id).confirm();
 
         assertThatThrownBy(() -> invoiceService.requestChanges(id, changeForm(), "anna"))
@@ -321,7 +317,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void confirm_savesFinalInvoice() throws Exception {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(anna, id);
         savingWorks();
 
@@ -333,7 +329,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void confirm_invoiceOfAnotherCustomer_isNotFoundAndNotSaved() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(bernd, id);
 
         assertThatThrownBy(() -> invoiceService.confirm(id, "anna")).isInstanceOf(InvoiceNotFoundException.class);
@@ -342,7 +338,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void confirmWithChanges_savesChangesAndFinalInvoiceInOneSave() throws Exception {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(anna, id);
         savingWorks();
 
@@ -356,7 +352,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void confirmWithChanges_invoiceOfAnotherCustomer_isNotFoundAndNotSaved() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(bernd, id);
 
         assertThatThrownBy(() -> invoiceService.confirm(id, changeForm(), "anna"))
@@ -366,7 +362,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void confirmWithChanges_finalInvoice_throwsAndDoesNotSave() throws Exception {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         invoiceOf(anna, id).confirm();
 
         assertThatThrownBy(() -> invoiceService.confirm(id, changeForm(), "anna"))
@@ -376,7 +372,7 @@ class InvoiceServiceImplTest {
 
     @Test
     void confirm_unknownInvoice_throws() {
-        UUID id = UUID.randomUUID();
+        InvoiceId id = new InvoiceId(UUID.randomUUID());
         when(invoiceRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> invoiceService.confirm(id, "anna")).isInstanceOf(InvoiceNotFoundException.class);
@@ -387,7 +383,7 @@ class InvoiceServiceImplTest {
         InvoiceMapper mapper = new InvoiceMapperImpl();
         ReflectionTestUtils.setField(mapper, "contactInfoMapper", new ContactInfoMapperImpl());
 
-        InvoiceForm form = mapper.toForm(mapper.toDto(interimInvoice(UUID.randomUUID())));
+        InvoiceForm form = mapper.toForm(mapper.toDto(interimInvoice(new InvoiceId(UUID.randomUUID()))));
 
         assertThat(form.getName()).isEqualTo("Anna");
         assertThat(form.getEmail()).isEqualTo("anna@example.com");

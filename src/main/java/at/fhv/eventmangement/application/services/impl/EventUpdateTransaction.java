@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
 import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.IDs.EventDateId;
 import at.fhv.eventmangement.domain.IDs.CustomerId;
@@ -56,7 +57,7 @@ class EventUpdateTransaction {
             throw new EventAlreadyExistsException();
         }
 
-        EventCategory category = eventCategoryRepository.findById(form.getEventCategoryId())
+        EventCategory category = eventCategoryRepository.findById(new EventCategoryId(form.getEventCategoryId()))
                 .orElseThrow(EventCategoryNotFoundException::new);
 
         Map<EventDateId, EventDate> existing = event.getEventDates().stream()
@@ -64,7 +65,7 @@ class EventUpdateTransaction {
 
         List<EventDate> updatedDates = new ArrayList<>();
         for (EventDateForm dateForm : form.getEventDates()) {
-            EventDate date = dateForm.getId() == null ? null : existing.remove(dateForm.getId());
+            EventDate date = dateForm.getId() == null ? null : existing.remove(new EventDateId(dateForm.getId()));
             if (date != null) {
                 // Bookings are counted per date, so every kept date must still fit its booked places
                 int booked = eventBookingRepository.sumBookedPlaces(date.getId());
