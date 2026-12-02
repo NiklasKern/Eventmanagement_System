@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.presentation.controllers;
 
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.application.dto.EventCategoryDto;
 import at.fhv.eventmangement.application.dto.InvoiceReviewDto;
 import at.fhv.eventmangement.application.form.EventSearchForm;
@@ -20,7 +21,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/customer")
@@ -67,7 +67,7 @@ public class CustomerInvoiceController {
     }
 
     @GetMapping("/invoice/{id}")
-    public String showInvoice(@PathVariable UUID id, Model model, RedirectAttributes redirectAttributes,
+    public String showInvoice(@PathVariable InvoiceId id, Model model, RedirectAttributes redirectAttributes,
                               Authentication authentication) {
         try {
             InvoiceReviewDto review = invoiceService.getInvoiceReview(id, authentication.getName());
@@ -82,7 +82,7 @@ public class CustomerInvoiceController {
     }
 
     @PostMapping("/invoice/{id}/confirm")
-    public String confirmInvoice(@PathVariable UUID id,
+    public String confirmInvoice(@PathVariable InvoiceId id,
                                  @Valid @ModelAttribute("invoiceForm") InvoiceForm form,
                                  BindingResult bindingResult,
                                  Model model,

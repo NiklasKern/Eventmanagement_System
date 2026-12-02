@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.presentation.controllers;
 
+import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.application.dto.RoleDto;
 import at.fhv.eventmangement.application.form.RoleForm;
 import at.fhv.eventmangement.application.services.RoleService;
@@ -17,7 +18,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/admin/roles")
@@ -69,7 +69,7 @@ public class RoleController {
     }
 
     @GetMapping("/{id}/edit")
-    public String edit(@PathVariable UUID id, Model model, RedirectAttributes redirectAttributes) {
+    public String edit(@PathVariable RoleId id, Model model, RedirectAttributes redirectAttributes) {
         try {
             RoleDto role = roleService.getRole(id);
             model.addAttribute("role", toForm(role));
@@ -82,7 +82,7 @@ public class RoleController {
     }
 
     @PostMapping("/{id}/edit")
-    public String update(@PathVariable UUID id,
+    public String update(@PathVariable RoleId id,
                          @Valid @ModelAttribute("role") RoleForm form,
                          BindingResult bindingResult,
                          Model model,
@@ -110,7 +110,7 @@ public class RoleController {
     }
 
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
+    public String delete(@PathVariable RoleId id, RedirectAttributes redirectAttributes) {
         try {
             roleService.deleteRole(id);
             redirectAttributes.addFlashAttribute("successMessage", "Role deleted");

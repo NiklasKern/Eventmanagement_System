@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.presentation.controllers;
 
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventBookingDto;
 import at.fhv.eventmangement.application.dto.EventCategoryDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
@@ -17,7 +18,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 // Customer side: browse active events and book them
 @Slf4j
@@ -66,7 +66,7 @@ public class CustomerEventController {
 
     // Shows the event list with the booking dialog for the event opened
     @GetMapping("/event/{id}/book")
-    public String bookingForm(@PathVariable UUID id, Model model, RedirectAttributes redirectAttributes,
+    public String bookingForm(@PathVariable EventId id, Model model, RedirectAttributes redirectAttributes,
                               Authentication authentication) {
         try {
             model.addAttribute("customer", customerService.getCurrentCustomer(authentication.getName()));
@@ -86,7 +86,7 @@ public class CustomerEventController {
 
     // Saves booking, on error shows form again with invalid fields marked
     @PostMapping("/event/{id}/book")
-    public String book(@PathVariable UUID id,
+    public String book(@PathVariable EventId id,
                        @Valid @ModelAttribute("booking") EventBookingForm form,
                        BindingResult bindingResult,
                        Model model,

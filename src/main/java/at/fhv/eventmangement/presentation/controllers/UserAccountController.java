@@ -1,5 +1,9 @@
 package at.fhv.eventmangement.presentation.controllers;
 
+import at.fhv.eventmangement.domain.IDs.UserAccountId;
+import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.application.dto.CustomerDto;
 import at.fhv.eventmangement.application.dto.EventOrganizerDto;
 import at.fhv.eventmangement.application.dto.RoleDto;
@@ -19,7 +23,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
-import java.util.UUID;
 
 @Controller
 @RequestMapping("/admin/users")
@@ -97,7 +100,7 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/role")
-    public String changeRole(@PathVariable UUID id, @RequestParam UUID roleId,
+    public String changeRole(@PathVariable UserAccountId id, @RequestParam RoleId roleId,
                              RedirectAttributes redirectAttributes) {
         try {
             UserAccountDto account = userAccountService.changeRole(id, roleId);
@@ -111,7 +114,7 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/disable")
-    public String disable(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
+    public String disable(@PathVariable UserAccountId id, RedirectAttributes redirectAttributes) {
         try {
             userAccountService.disable(id);
             redirectAttributes.addFlashAttribute("successMessage", "Account disabled");
@@ -122,7 +125,7 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/enable")
-    public String enable(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
+    public String enable(@PathVariable UserAccountId id, RedirectAttributes redirectAttributes) {
         try {
             userAccountService.enable(id);
             redirectAttributes.addFlashAttribute("successMessage", "Account enabled");
@@ -133,7 +136,7 @@ public class UserAccountController {
     }
 
     @GetMapping("/{id}/password")
-    public String passwordForm(@PathVariable UUID id, Model model, RedirectAttributes redirectAttributes) {
+    public String passwordForm(@PathVariable UserAccountId id, Model model, RedirectAttributes redirectAttributes) {
         try {
             model.addAttribute("account", userAccountService.getAccount(id));
         } catch (UserAccountNotFoundException ex) {
@@ -145,7 +148,7 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/password")
-    public String changePassword(@PathVariable UUID id,
+    public String changePassword(@PathVariable UserAccountId id,
                                  @Valid @ModelAttribute("passwordForm") PasswordChangeForm form,
                                  BindingResult bindingResult,
                                  Model model,
@@ -166,9 +169,9 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/links")
-    public String changeLinks(@PathVariable UUID id,
-                              @RequestParam(required = false) UUID customerId,
-                              @RequestParam(required = false) UUID organizerId,
+    public String changeLinks(@PathVariable UserAccountId id,
+                              @RequestParam(required = false) CustomerId customerId,
+                              @RequestParam(required = false) EventOrganizerId organizerId,
                               RedirectAttributes redirectAttributes) {
         try {
             UserAccountDto account = userAccountService.changeLinks(id, customerId, organizerId);
