@@ -1,10 +1,11 @@
 package at.fhv.eventmangement.application.dto;
 
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 public record EventDateDto(
-        UUID id,
+        EventDateId id,
         LocalDateTime startTime,
         LocalDateTime endTime
 ) {

@@ -1,12 +1,17 @@
 package at.fhv.eventmangement.application.dto;
 
-import java.util.UUID;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.IDs.UserAccountId;
 
-public record UserAccountDto(UUID id,
-                            String username,
-                            boolean enabled,
-                            UUID roleId,
-                            String roleName,
-                            UUID customerId,
-                            UUID organizerId) {
+public record UserAccountDto(
+        UserAccountId id,
+        String username,
+        boolean enabled,
+        RoleId roleId,
+        String roleName,
+        CustomerId customerId,
+        EventOrganizerId eventOrganizerId
+) {
 }

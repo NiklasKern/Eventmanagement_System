@@ -1,9 +1,9 @@
 package at.fhv.eventmangement.application.dto;
 
-import java.util.UUID;
+import at.fhv.eventmangement.domain.IDs.EventParticipantId;
 
 public record EventParticipantDto(
-        UUID id,
+        EventParticipantId id,
         CustomerDto customer,
         String name,
         boolean checkedIn,
