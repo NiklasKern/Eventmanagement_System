@@ -63,7 +63,7 @@
                             <select name="organizerId" aria-label="Linked event organizer">
                                 <option value="">– no organizer –</option>
                                 <option th:each="o : ${organizers}" th:value="${o.id}" th:text="${o.contactInfo.name}"
-                                        th:selected="${o.id == a.organizerId}">test-organizer</option>
+                                        th:selected="${o.id == a.eventOrganizerId}">test-organizer</option>
                             </select>
                             <button type="submit" class="LinkButton">Save</button>
                         </form>
