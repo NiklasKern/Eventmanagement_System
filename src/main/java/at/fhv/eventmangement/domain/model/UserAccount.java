@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.SuperBuilder;
 import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
+import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 
 import java.util.Objects;
 
@@ -58,6 +59,15 @@ public class UserAccount extends BaseModel {
 
     public boolean canCreateEvents() {
         return this.organizer != null || hasPermission(Permissions.EDIT_ALL_EVENTS);
+    }
+
+    // Returns the customer linked to this account, or throws if no customer is linked.
+
+    public Customer requireCustomer() throws CustomerNotFoundException {
+        if (this.customer == null) {
+            throw new CustomerNotFoundException("Your account is not linked to a customer");
+        }
+        return this.customer;
     }
 
     public void enable() {

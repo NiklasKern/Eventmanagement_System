@@ -6,7 +6,7 @@ import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
 import java.time.LocalDateTime;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-
+import java.util.UUID;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -128,5 +128,15 @@ public class Event extends BaseModel{
         this.eventCategory = category;
         this.eventDates.clear();
         this.eventDates.addAll(updatedDates);
+    }
+    // Finds the event date matching the given ID, or returns an unsaved placeholder date linked to this event.
+
+    public EventDate resolveDateOrPlaceholder(UUID eventDateId) {
+        EventDate date = this.eventDates.stream()
+                .filter(d -> d.getId() != null && d.getId().equals(eventDateId))
+                .findFirst()
+                .orElseGet(() -> EventDate.builder().build());
+        date.setEvent(this);
+        return date;
     }
 }

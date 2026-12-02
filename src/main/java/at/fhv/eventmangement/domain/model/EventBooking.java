@@ -95,4 +95,28 @@ public class EventBooking extends BaseModel {
     public boolean isUpcoming(LocalDateTime referenceTime) {
         return isActive() && this.eventDate != null && this.eventDate.startsAfter(referenceTime);
     }
+
+    /**
+     * Creates a non-persisted preview booking used to calculate an interim invoice before checkout.
+     */
+    public static EventBooking createPreview(
+            Event event,
+            UUID eventDateId,
+            Customer customer,
+            EventBookingType bookingType,
+            Integer requestedPlaces,
+            PaymentMethod paymentMethod) {
+
+        int places = bookingType == EventBookingType.GROUP
+                && requestedPlaces != null && requestedPlaces > 0 ? requestedPlaces : 1;
+        EventDate date = event.resolveDateOrPlaceholder(eventDateId);
+
+        return EventBooking.builder()
+                .customer(customer)
+                .eventDate(date)
+                .eventBookingType(bookingType)
+                .places(places)
+                .paymentMethod(paymentMethod)
+                .build();
+    }
 }
