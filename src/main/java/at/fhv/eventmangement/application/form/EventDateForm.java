@@ -1,6 +1,5 @@
 package at.fhv.eventmangement.application.form;
 
-import at.fhv.eventmangement.domain.IDs.EventDateId;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
@@ -8,6 +7,7 @@ import lombok.*;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @Builder
 public class EventDateForm {
 
-    private EventDateId id;
+    private UUID id;
 
     @NotNull(message = "please fill mandatory fields")
     @Future(message = "Date has to be in the future")

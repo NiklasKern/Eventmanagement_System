@@ -12,6 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 // REST endpoints for the organizer side
 @RestController
@@ -30,17 +31,17 @@ public class EventRestController {
     }
 
     @GetMapping("/events/{id}")
-    public EventDto getEventInfo(@PathVariable EventId id) throws EventNotFoundException {
-        return eventService.getEventById(id);
+    public EventDto getEventInfo(@PathVariable UUID id) throws EventNotFoundException {
+        return eventService.getEventById(new EventId(id));
     }
 
     // Updates an event and returns the saved event plus the customers that were notified
     @PutMapping("/events/{id}")
     // Providers may only change their own events (NotEventOwnerException → 403)
-    public ResponseEntity<EventUpdateResultDto> updateEvent(@PathVariable EventId id, @Valid @RequestBody EventForm form,
+    public ResponseEntity<EventUpdateResultDto> updateEvent(@PathVariable UUID id, @Valid @RequestBody EventForm form,
                                                             Authentication authentication)
             throws EventNotFoundException, EventAlreadyExistsException, EventCategoryNotFoundException,
             EventDateHasBookingsException, MaxParticipantsBelowBookedPlacesException, NotEventOwnerException {
-        return ResponseEntity.ok(eventService.updateEvent(id, form, authentication.getName()));
+        return ResponseEntity.ok(eventService.updateEvent(new EventId(id), form, authentication.getName()));
     }
 }

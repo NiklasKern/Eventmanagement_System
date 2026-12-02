@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/admin/users")
@@ -100,10 +101,10 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/role")
-    public String changeRole(@PathVariable UserAccountId id, @RequestParam RoleId roleId,
+    public String changeRole(@PathVariable UUID id, @RequestParam UUID roleId,
                              RedirectAttributes redirectAttributes) {
         try {
-            UserAccountDto account = userAccountService.changeRole(id, roleId);
+            UserAccountDto account = userAccountService.changeRole(new UserAccountId(id), new RoleId(roleId));
             redirectAttributes.addFlashAttribute("successMessage",
                     "Role of '" + account.username() + "' changed to " + account.roleName());
         } catch (UserAccountNotFoundException | RoleNotFoundException | ProtectedRoleException ex) {
@@ -114,9 +115,9 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/disable")
-    public String disable(@PathVariable UserAccountId id, RedirectAttributes redirectAttributes) {
+    public String disable(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
-            userAccountService.disable(id);
+            userAccountService.disable(new UserAccountId(id));
             redirectAttributes.addFlashAttribute("successMessage", "Account disabled");
         } catch (UserAccountNotFoundException | ProtectedRoleException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
@@ -125,9 +126,9 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/enable")
-    public String enable(@PathVariable UserAccountId id, RedirectAttributes redirectAttributes) {
+    public String enable(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
-            userAccountService.enable(id);
+            userAccountService.enable(new UserAccountId(id));
             redirectAttributes.addFlashAttribute("successMessage", "Account enabled");
         } catch (UserAccountNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
@@ -136,9 +137,9 @@ public class UserAccountController {
     }
 
     @GetMapping("/{id}/password")
-    public String passwordForm(@PathVariable UserAccountId id, Model model, RedirectAttributes redirectAttributes) {
+    public String passwordForm(@PathVariable UUID id, Model model, RedirectAttributes redirectAttributes) {
         try {
-            model.addAttribute("account", userAccountService.getAccount(id));
+            model.addAttribute("account", userAccountService.getAccount(new UserAccountId(id)));
         } catch (UserAccountNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_LIST;
@@ -148,18 +149,18 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/password")
-    public String changePassword(@PathVariable UserAccountId id,
+    public String changePassword(@PathVariable UUID id,
                                  @Valid @ModelAttribute("passwordForm") PasswordChangeForm form,
                                  BindingResult bindingResult,
                                  Model model,
                                  RedirectAttributes redirectAttributes) {
         try {
-            UserAccountDto account = userAccountService.getAccount(id);
+            UserAccountDto account = userAccountService.getAccount(new UserAccountId(id));
             if (bindingResult.hasErrors()) {
                 model.addAttribute("account", account);
                 return PASSWORD_FORM;
             }
-            userAccountService.changePassword(id, form);
+            userAccountService.changePassword(new UserAccountId(id), form);
             redirectAttributes.addFlashAttribute("successMessage",
                     "Password of '" + account.username() + "' changed");
         } catch (UserAccountNotFoundException ex) {
@@ -169,12 +170,14 @@ public class UserAccountController {
     }
 
     @PostMapping("/{id}/links")
-    public String changeLinks(@PathVariable UserAccountId id,
-                              @RequestParam(required = false) CustomerId customerId,
-                              @RequestParam(required = false) EventOrganizerId organizerId,
+    public String changeLinks(@PathVariable UUID id,
+                              @RequestParam(required = false) UUID customerId,
+                              @RequestParam(required = false) UUID organizerId,
                               RedirectAttributes redirectAttributes) {
         try {
-            UserAccountDto account = userAccountService.changeLinks(id, customerId, organizerId);
+            UserAccountDto account = userAccountService.changeLinks(new UserAccountId(id),
+                    customerId == null ? null : new CustomerId(customerId),
+                    organizerId == null ? null : new EventOrganizerId(organizerId));
             redirectAttributes.addFlashAttribute("successMessage", "Links of '" + account.username() + "' saved");
         } catch (UserAccountNotFoundException | CustomerNotFoundException
                  | EventOrganizerNotFoundException | AccountAlreadyLinkedException ex) {

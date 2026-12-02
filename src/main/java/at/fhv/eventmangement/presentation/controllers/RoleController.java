@@ -1,9 +1,9 @@
 package at.fhv.eventmangement.presentation.controllers;
 
-import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.application.dto.RoleDto;
 import at.fhv.eventmangement.application.form.RoleForm;
 import at.fhv.eventmangement.application.services.RoleService;
+import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/admin/roles")
@@ -69,9 +70,9 @@ public class RoleController {
     }
 
     @GetMapping("/{id}/edit")
-    public String edit(@PathVariable RoleId id, Model model, RedirectAttributes redirectAttributes) {
+    public String edit(@PathVariable UUID id, Model model, RedirectAttributes redirectAttributes) {
         try {
-            RoleDto role = roleService.getRole(id);
+            RoleDto role = roleService.getRole(new RoleId(id));
             model.addAttribute("role", toForm(role));
             addEditInfo(model, role);
             return FORM;
@@ -82,17 +83,17 @@ public class RoleController {
     }
 
     @PostMapping("/{id}/edit")
-    public String update(@PathVariable RoleId id,
+    public String update(@PathVariable UUID id,
                          @Valid @ModelAttribute("role") RoleForm form,
                          BindingResult bindingResult,
                          Model model,
                          RedirectAttributes redirectAttributes) {
         try {
-            addEditInfo(model, roleService.getRole(id));   // needed if the form is shown again
+            addEditInfo(model, roleService.getRole(new RoleId(id)));   // needed if the form is shown again
             if (bindingResult.hasErrors()) {
                 return FORM;
             }
-            roleService.updateRole(id, form);
+            roleService.updateRole(new RoleId(id), form);
         } catch (RoleNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_LIST;
@@ -110,9 +111,9 @@ public class RoleController {
     }
 
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable RoleId id, RedirectAttributes redirectAttributes) {
+    public String delete(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
         try {
-            roleService.deleteRole(id);
+            roleService.deleteRole(new RoleId(id));
             redirectAttributes.addFlashAttribute("successMessage", "Role deleted");
         } catch (RoleNotFoundException | RoleInUseException | ProtectedRoleException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
@@ -121,7 +122,7 @@ public class RoleController {
     }
 
     private static void addEditInfo(Model model, RoleDto role) {
-        model.addAttribute("roleId", role.id());
+        model.addAttribute("roleId", role.id().id());
         model.addAttribute("builtIn", role.builtIn());
     }
 

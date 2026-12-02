@@ -1,11 +1,11 @@
 package at.fhv.eventmangement.presentation.controllers;
 
-import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventBookingDto;
 import at.fhv.eventmangement.application.dto.EventCategoryDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
 import at.fhv.eventmangement.application.form.EventSearchForm;
 import at.fhv.eventmangement.application.services.*;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.exceptions.*;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 // Customer side: browse active events and book them
 @Slf4j
@@ -66,11 +67,11 @@ public class CustomerEventController {
 
     // Shows the event list with the booking dialog for the event opened
     @GetMapping("/event/{id}/book")
-    public String bookingForm(@PathVariable EventId id, Model model, RedirectAttributes redirectAttributes,
+    public String bookingForm(@PathVariable UUID id, Model model, RedirectAttributes redirectAttributes,
                               Authentication authentication) {
         try {
             model.addAttribute("customer", customerService.getCurrentCustomer(authentication.getName()));
-            model.addAttribute("event", eventService.getEventById(id));
+            model.addAttribute("event", eventService.getEventById(new EventId(id)));
         } catch (EventNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_CUSTOMER_EVENTS;
@@ -86,7 +87,7 @@ public class CustomerEventController {
 
     // Saves booking, on error shows form again with invalid fields marked
     @PostMapping("/event/{id}/book")
-    public String book(@PathVariable EventId id,
+    public String book(@PathVariable UUID id,
                        @Valid @ModelAttribute("booking") EventBookingForm form,
                        BindingResult bindingResult,
                        Model model,
@@ -94,7 +95,7 @@ public class CustomerEventController {
                        Authentication authentication) {
         if (!bindingResult.hasErrors()) {
             try {
-                EventBookingDto booking = eventBookingService.book(id, form, authentication.getName());
+                EventBookingDto booking = eventBookingService.book(new EventId(id), form, authentication.getName());
                 redirectAttributes.addFlashAttribute("successMessage",
                         "Event successfully booked (" + booking.bookingNumber() + ")");
                 return redirectToInvoice(booking);
@@ -111,7 +112,7 @@ public class CustomerEventController {
         }
         // Show the booking dialog again with the errors
         try {
-            model.addAttribute("event", eventService.getEventById(id));
+            model.addAttribute("event", eventService.getEventById(new EventId(id)));
         } catch (EventNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_CUSTOMER_EVENTS;
@@ -122,7 +123,7 @@ public class CustomerEventController {
 
     private String redirectToInvoice(EventBookingDto booking) {
         try {
-            return "redirect:/customer/invoice/" + invoiceService.getInvoiceForBooking(booking.id()).id();
+            return "redirect:/customer/invoice/" + invoiceService.getInvoiceForBooking(booking.id()).id().id();
         } catch (InvoiceNotFoundException ex) {
             log.error("Interim invoice missing for booking {}", booking.bookingNumber(), ex);
             return REDIRECT_CUSTOMER_EVENTS;

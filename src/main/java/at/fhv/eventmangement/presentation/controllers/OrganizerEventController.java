@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Controller
@@ -131,11 +132,11 @@ public class OrganizerEventController {
     }
 
     @GetMapping(MODIFY)
-    public String modifyEvent(@PathVariable EventId id, Model model, RedirectAttributes redirectAttributes,
+    public String modifyEvent(@PathVariable UUID id, Model model, RedirectAttributes redirectAttributes,
                               Authentication authentication) {
         EventDto dto;
         try {
-            dto = eventService.getEventForEdit(id, authentication.getName());
+            dto = eventService.getEventForEdit(new EventId(id), authentication.getName());
         } catch (EventNotFoundException | NotEventOwnerException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_EVENTS;
@@ -151,9 +152,9 @@ public class OrganizerEventController {
                 .price(dto.price())
                 .minParticipants(dto.minParticipants())
                 .maxParticipants(dto.maxParticipants())
-                .eventCategoryId(dto.eventCategory().id())
+                .eventCategoryId(dto.eventCategory().id().id())
                 .eventDates(new ArrayList<>(dto.eventDates().stream()
-                        .map(d -> EventDateForm.builder().id(d.id()).startTime(d.startTime()).endTime(d.endTime()).build())
+                        .map(d -> EventDateForm.builder().id(d.id().id()).startTime(d.startTime()).endTime(d.endTime()).build())
                         .toList()))
                 .build();
         model.addAttribute("event", form);
@@ -164,7 +165,7 @@ public class OrganizerEventController {
 
     // Saves modified event or show an error message
     @PostMapping(MODIFY)
-    public String modifyEvent(@PathVariable EventId id,
+    public String modifyEvent(@PathVariable UUID id,
                               @Valid @ModelAttribute("event") EventForm form,
                               BindingResult bindingResult,
                               Model model,
@@ -177,7 +178,7 @@ public class OrganizerEventController {
 
         EventUpdateResultDto result;
         try {
-            result = eventService.updateEvent(id, form, authentication.getName());
+            result = eventService.updateEvent(new EventId(id), form, authentication.getName());
         } catch (EventNotFoundException | NotEventOwnerException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_EVENTS;
@@ -207,14 +208,14 @@ public class OrganizerEventController {
     }
 
     @PostMapping(path = MODIFY, params = "addDay")
-    public String addDayOnModify(@PathVariable EventId id, @ModelAttribute("event") EventForm form, Model model) {
+    public String addDayOnModify(@PathVariable UUID id, @ModelAttribute("event") EventForm form, Model model) {
         form.getEventDates().add(new EventDateForm());
         model.addAttribute("eventId", id);
         return MODIFY_EVENT;
     }
 
     @PostMapping(path = MODIFY, params = "removeDay")
-    public String removeDayOnModify(@PathVariable EventId id, @ModelAttribute("event") EventForm form,
+    public String removeDayOnModify(@PathVariable UUID id, @ModelAttribute("event") EventForm form,
                                     @RequestParam("removeDay") int index, Model model) {
         if (form.getEventDates().size() > 1 && index >= 0 && index < form.getEventDates().size()) {
             form.getEventDates().remove(index);
@@ -224,10 +225,10 @@ public class OrganizerEventController {
     }
 
     @PostMapping(CANCEL)
-    public String cancelEvent(@PathVariable EventId id, RedirectAttributes redirectAttributes, Authentication authentication) {
+    public String cancelEvent(@PathVariable UUID id, RedirectAttributes redirectAttributes, Authentication authentication) {
         EventUpdateResultDto result;
         try {
-            result = eventService.cancelEvent(id, authentication.getName());
+            result = eventService.cancelEvent(new EventId(id), authentication.getName());
         } catch (EventNotFoundException | EventAlreadyCancelledException | NotEventOwnerException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_EVENTS;

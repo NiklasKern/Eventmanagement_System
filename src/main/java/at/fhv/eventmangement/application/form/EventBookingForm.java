@@ -1,12 +1,13 @@
 package at.fhv.eventmangement.application.form;
 
-import at.fhv.eventmangement.domain.IDs.EventDateId;
 import at.fhv.eventmangement.domain.model.EventBookingType;
 import at.fhv.eventmangement.domain.model.PaymentMethod;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.*;
+
+import java.util.UUID;
 
 
 @Getter
@@ -17,7 +18,7 @@ import lombok.*;
 public class EventBookingForm {
 
     @NotNull(message = "please fill mandatory fields")
-    private EventDateId eventDateId;
+    private UUID eventDateId;
 
     @NotNull(message = "please fill mandatory fields")
     private EventBookingType eventBookingType;

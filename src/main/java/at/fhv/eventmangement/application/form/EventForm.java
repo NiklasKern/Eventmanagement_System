@@ -1,7 +1,5 @@
 package at.fhv.eventmangement.application.form;
 
-import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
-import at.fhv.eventmangement.domain.IDs.EventCategoryId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.*;
@@ -9,6 +7,7 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -43,9 +42,9 @@ public class EventForm {
     }
 
     @NotNull(message = "please fill mandatory fields")
-    private EventCategoryId eventCategoryId;
+    private UUID eventCategoryId;
 
-    private EventOrganizerId eventOrganizerId; // Optional
+    private UUID eventOrganizerId; // Optional
 
     @NotEmpty(message = "please add at least one date")
     @Builder.Default
