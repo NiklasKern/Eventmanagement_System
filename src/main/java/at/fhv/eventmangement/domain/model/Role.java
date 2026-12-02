@@ -108,6 +108,18 @@ public class Role extends BaseModel {
         return this.name != null && this.name.equalsIgnoreCase(otherName);
     }
 
+    /**
+     * Creates a new built-in role with its initial default permissions.
+     */
+    public static Role createBuiltIn(String name, Set<Permissions> permissions) {
+        return Role.builder()
+                .name(name != null ? name.trim() : null)
+                .description("Built-in role")
+                .permissions(toEnumSet(permissions))
+                .builtIn(true)
+                .build();
+    }
+
 
 
 
