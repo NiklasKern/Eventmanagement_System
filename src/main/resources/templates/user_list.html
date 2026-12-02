@@ -45,24 +45,24 @@
                 <tr th:each="a : ${accounts}">
                     <td><span class="EventName" th:text="${a.username}">anna</span></td>
                     <td>
-                        <form th:action="@{/admin/users/{id}/role(id=${a.id})}" method="post" class="InlineForm">
+                        <form th:action="@{/admin/users/{id}/role(id=${a.id.id})}" method="post" class="InlineForm">
                             <select name="roleId" aria-label="Role">
-                                <option th:each="r : ${roles}" th:value="${r.id}" th:text="${r.name}"
+                                <option th:each="r : ${roles}" th:value="${r.id.id}" th:text="${r.name}"
                                         th:selected="${r.id == a.roleId}">Customer</option>
                             </select>
                             <button type="submit" class="LinkButton">Change</button>
                         </form>
                     </td>
                     <td>
-                        <form th:action="@{/admin/users/{id}/links(id=${a.id})}" method="post" class="InlineForm">
+                        <form th:action="@{/admin/users/{id}/links(id=${a.id.id})}" method="post" class="InlineForm">
                             <select name="customerId" aria-label="Linked customer">
                                 <option value="">– no customer –</option>
-                                <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.contactInfo.name}"
+                                <option th:each="c : ${customers}" th:value="${c.id.id}" th:text="${c.contactInfo.name}"
                                         th:selected="${c.id == a.customerId}">test-customer</option>
                             </select>
                             <select name="organizerId" aria-label="Linked event organizer">
                                 <option value="">– no organizer –</option>
-                                <option th:each="o : ${organizers}" th:value="${o.id}" th:text="${o.contactInfo.name}"
+                                <option th:each="o : ${organizers}" th:value="${o.id.id}" th:text="${o.contactInfo.name}"
                                         th:selected="${o.id == a.eventOrganizerId}">test-organizer</option>
                             </select>
                             <button type="submit" class="LinkButton">Save</button>
@@ -73,15 +73,15 @@
                               th:text="${a.enabled} ? 'active' : 'disabled'">active</span>
                     </td>
                     <td class="Actions">
-                        <form th:if="${a.enabled}" th:action="@{/admin/users/{id}/disable(id=${a.id})}"
+                        <form th:if="${a.enabled}" th:action="@{/admin/users/{id}/disable(id=${a.id.id})}"
                               method="post" class="InlineForm">
                             <button type="submit" class="LinkButton">Disable</button>
                         </form>
-                        <form th:unless="${a.enabled}" th:action="@{/admin/users/{id}/enable(id=${a.id})}"
+                        <form th:unless="${a.enabled}" th:action="@{/admin/users/{id}/enable(id=${a.id.id})}"
                               method="post" class="InlineForm">
                             <button type="submit" class="LinkButton">Enable</button>
                         </form>
-                        <a th:href="@{/admin/users/{id}/password(id=${a.id})}">Reset password</a>
+                        <a th:href="@{/admin/users/{id}/password(id=${a.id.id})}">Reset password</a>
                     </td>
                 </tr>
                 </tbody>
