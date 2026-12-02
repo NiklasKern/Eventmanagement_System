@@ -5,13 +5,13 @@ import lombok.Builder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.UUID;
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
 
 @Builder
 public record EventSearchCriteria(
         String text,
         String location,
-        UUID categoryId,
+        EventCategoryId categoryId,
         LocalDateTime from,
         LocalDateTime to,
         BigDecimal priceFrom,
