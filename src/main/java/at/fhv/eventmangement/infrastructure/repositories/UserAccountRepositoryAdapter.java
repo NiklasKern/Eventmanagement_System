@@ -1,5 +1,13 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
+import at.fhv.eventmangement.domain.IDs.UserAccountId;
+
+import at.fhv.eventmangement.domain.IDs.RoleId;
+
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+
 import at.fhv.eventmangement.domain.model.UserAccount;
 import at.fhv.eventmangement.domain.repositories.UserAccountRepository;
 import at.fhv.eventmangement.infrastructure.entities.UserAccountEntity;
@@ -10,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 @Transactional(readOnly = true)
@@ -36,20 +43,20 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
     public UserAccount save(UserAccount account) {
         UserAccountEntity entity = mapper.toEntity(account);
 
-        entity.setRole(roleJpa.getReferenceById(account.getRole().getId()));
+        entity.setRole(roleJpa.getReferenceById(account.getRole().getId().id()));
         if (account.getCustomer() != null) {
-            entity.setCustomer(customerJpa.getReferenceById(account.getCustomer().getId()));
+            entity.setCustomer(customerJpa.getReferenceById(account.getCustomer().getId().id()));
         }
         if (account.getOrganizer() != null) {
-            entity.setOrganizer(organizerJpa.getReferenceById(account.getOrganizer().getId()));
+            entity.setOrganizer(organizerJpa.getReferenceById(account.getOrganizer().getId().id()));
         }
 
         return mapper.toDomain(jpa.save(entity));
     }
 
     @Override
-    public Optional<UserAccount> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+    public Optional<UserAccount> findById(UserAccountId id) {
+        return jpa.findById(id.id()).map(mapper::toDomain);
     }
 
     @Override
@@ -63,8 +70,8 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
     }
 
     @Override
-    public List<UserAccount> findByRoleId(UUID roleId) {
-        return jpa.findByRoleId(roleId).stream().map(mapper::toDomain).toList();
+    public List<UserAccount> findByRoleId(RoleId roleId) {
+        return jpa.findByRoleId(roleId.id()).stream().map(mapper::toDomain).toList();
     }
 
     @Override
@@ -73,22 +80,22 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
     }
 
     @Override
-    public long countByRoleId(UUID roleId) {
-        return jpa.countByRoleId(roleId);
+    public long countByRoleId(RoleId roleId) {
+        return jpa.countByRoleId(roleId.id());
     }
 
     @Override
-    public long countEnabledByRoleId(UUID roleId) {
-        return jpa.countByRoleIdAndEnabledTrue(roleId);
+    public long countEnabledByRoleId(RoleId roleId) {
+        return jpa.countByRoleIdAndEnabledTrue(roleId.id());
     }
 
     @Override
-    public boolean existsByCustomerId(UUID customerId) {
-        return jpa.existsByCustomerId(customerId);
+    public boolean existsByCustomerId(CustomerId customerId) {
+        return jpa.existsByCustomerId(customerId.id());
     }
 
     @Override
-    public boolean existsByOrganizerId(UUID organizerId) {
-        return jpa.existsByOrganizerId(organizerId);
+    public boolean existsByOrganizerId(EventOrganizerId organizerId) {
+        return jpa.existsByOrganizerId(organizerId.id());
     }
 }

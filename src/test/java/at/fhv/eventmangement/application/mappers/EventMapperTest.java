@@ -3,6 +3,7 @@ package at.fhv.eventmangement.application.mappers;
 import at.fhv.eventmangement.application.dto.ContactInfoDto;
 import at.fhv.eventmangement.application.dto.EventDateDto;
 import at.fhv.eventmangement.application.dto.EventDto;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.model.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,27 +29,25 @@ class EventMapperTest {
     @Test
     void toDto_copiesAllFieldsAndNestedObjects() {
         LocalDateTime now = LocalDateTime.now();
-        EventCategory category = new EventCategory("Hiking");
-        EventOrganizer organizer = new EventOrganizer(new ContactInfo("Alpine Club", "Street 1", "a@b.at"));
-        Event event = Event.builder()
-                .id(UUID.randomUUID())
-                .name("Summer Hike")
-                .description("A nice walk")
-                .location("Dornbirn")
-                .price(new BigDecimal("25.00"))
-                .minParticipants(3)
-                .maxParticipants(20)
-                .eventDates(List.of(EventDate.builder()
-                        .startTime(now.plusDays(10))
-                        .endTime(now.plusDays(10).plusHours(3))
-                        .build()
+        EventCategory category = EventCategory.create().setCategoryName("Hiking");
+        EventOrganizer organizer = EventOrganizer.create().setContactInfo(new ContactInfo("Alpine Club", "Street 1", "a@b.at"));
+        Event event = Event.create()
+                .setId(new EventId(UUID.randomUUID()))
+                .setName("Summer Hike")
+                .setDescription("A nice walk")
+                .setLocation("Dornbirn")
+                .setPrice(new BigDecimal("25.00"))
+                .setMinParticipants(3)
+                .setMaxParticipants(20)
+                .setEventDates(List.of(EventDate.create()
+                        .setStartTime(now.plusDays(10))
+                        .setEndTime(now.plusDays(10).plusHours(3))
                 ))
-                .eventStatus(EventStatus.ACTIVE)
-                .eventCategory(category)
-                .eventOrganizer(organizer)
-                .created(now)
-                .updated(now)
-                .build();
+                .setEventStatus(EventStatus.ACTIVE)
+                .setEventCategory(category)
+                .setEventOrganizer(organizer)
+                .setCreated(now)
+                .setUpdated(now);
 
         EventDto dto = eventMapper.toDto(event);
 
@@ -72,14 +71,14 @@ class EventMapperTest {
 
     @Test
     void toDto_turnsStatusEnumIntoPlainString() {
-        Event event = Event.builder().name("X").eventStatus(EventStatus.INACTIVE).build();
+        Event event = Event.create().setName("X").setEventStatus(EventStatus.INACTIVE);
 
         assertThat(eventMapper.toDto(event).eventStatus()).isEqualTo("INACTIVE");
     }
 
     @Test
     void toDto_handlesMissingRelations() {
-        Event event = Event.builder().name("X").build();
+        Event event = Event.create().setName("X");
 
         EventDto dto = eventMapper.toDto(event);
 

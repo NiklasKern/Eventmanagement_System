@@ -42,16 +42,14 @@ public class CustomerServiceImpl implements CustomerService {
             throw new CustomerAlreadyExistsException();
         }
 
-        customerRepository.save(Customer.builder()
-                .contactInfo(ContactInfo.builder()
-                        .name(name)
-                        .address(form.getAddress().trim())
-                        .email(form.getEmail().trim())
-                        .build()
+        customerRepository.save(Customer.create()
+                .setContactInfo(ContactInfo.create()
+                        .setName(name)
+                        .setAddress(form.getAddress().trim())
+                        .setEmail(form.getEmail().trim())
                 )
-                .phone(form.getPhone())
-                .customerType(form.getCustomerType())
-                .build()
+                .setPhone(form.getPhone())
+                .setCustomerType(form.getCustomerType())
         );
     }
 

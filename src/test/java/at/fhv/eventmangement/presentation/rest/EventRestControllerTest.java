@@ -6,6 +6,10 @@ import at.fhv.eventmangement.application.dto.EventDateDto;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.dto.EventOrganizerDto;
 import at.fhv.eventmangement.application.services.EventService;
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 import at.fhv.eventmangement.domain.exceptions.EventNotFoundException;
 import at.fhv.eventmangement.presentation.security.SecurityConfig;
 import org.junit.jupiter.api.Test;
@@ -43,11 +47,11 @@ class EventRestControllerTest {
     @Test
     void getEvents_returnsEventsAsJson() throws Exception {
         UUID id = UUID.randomUUID();
-        EventDto event = new EventDto(id, "Summer Hike", "A nice walk", "Dornbirn",
+        EventDto event = new EventDto(new EventId(id), "Summer Hike", "A nice walk", "Dornbirn",
                 new BigDecimal("150.00"), 5, 50, "ACTIVE",
-                new EventCategoryDto(UUID.randomUUID(), "Hiking"),
-                new EventOrganizerDto(UUID.randomUUID(), new ContactInfoDto("Alpine Club", "Street 1", "a@b.at")),
-                List.of(new EventDateDto(UUID.randomUUID(),
+                new EventCategoryDto(new EventCategoryId(UUID.randomUUID()), "Hiking"),
+                new EventOrganizerDto(new EventOrganizerId(UUID.randomUUID()), new ContactInfoDto("Alpine Club", "Street 1", "a@b.at")),
+                List.of(new EventDateDto(new EventDateId(UUID.randomUUID()),
                         LocalDateTime.of(2027, 1, 10, 17, 0),
                         LocalDateTime.of(2027, 1, 10, 20, 0))));
         when(eventService.getAllEvents()).thenReturn(List.of(event));
@@ -55,7 +59,7 @@ class EventRestControllerTest {
         mockMvc.perform(get("/api/events"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(id.toString()))
+                .andExpect(jsonPath("$[0].id.id").value(id.toString()))
                 .andExpect(jsonPath("$[0].name").value("Summer Hike"))
                 .andExpect(jsonPath("$[0].location").value("Dornbirn"))
                 .andExpect(jsonPath("$[0].price").value(150.00))
@@ -90,11 +94,11 @@ class EventRestControllerTest {
     @Test
     void getEventInfo_returnsEventAsJson() throws Exception {
         UUID id = UUID.randomUUID();
-        when(eventService.getEventById(id)).thenReturn(sampleEvent(id));
+        when(eventService.getEventById(new EventId(id))).thenReturn(sampleEvent(id));
 
         mockMvc.perform(get("/api/events/{id}", id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(id.toString()))
+                .andExpect(jsonPath("$.id.id").value(id.toString()))
                 .andExpect(jsonPath("$.name").value("Summer Hike"))
                 .andExpect(jsonPath("$.eventCategory.categoryName").value("Hiking"))
                 .andExpect(jsonPath("$.eventDates.length()").value(1));
@@ -103,7 +107,7 @@ class EventRestControllerTest {
     @Test
     void getEventInfo_unknownEvent_returns404() throws Exception {
         UUID id = UUID.randomUUID();
-        when(eventService.getEventById(id)).thenThrow(new EventNotFoundException());
+        when(eventService.getEventById(new EventId(id))).thenThrow(new EventNotFoundException());
 
         mockMvc.perform(get("/api/events/{id}", id))
                 .andExpect(status().isNotFound())
@@ -118,11 +122,11 @@ class EventRestControllerTest {
     }
 
     private static EventDto sampleEvent(UUID id) {
-        return new EventDto(id, "Summer Hike", "A nice walk", "Dornbirn",
+        return new EventDto(new EventId(id), "Summer Hike", "A nice walk", "Dornbirn",
                 new BigDecimal("150.00"), 5, 50, "ACTIVE",
-                new EventCategoryDto(UUID.randomUUID(), "Hiking"),
-                new EventOrganizerDto(UUID.randomUUID(), new ContactInfoDto("Alpine Club", "Street 1", "a@b.at")),
-                List.of(new EventDateDto(UUID.randomUUID(),
+                new EventCategoryDto(new EventCategoryId(UUID.randomUUID()), "Hiking"),
+                new EventOrganizerDto(new EventOrganizerId(UUID.randomUUID()), new ContactInfoDto("Alpine Club", "Street 1", "a@b.at")),
+                List.of(new EventDateDto(new EventDateId(UUID.randomUUID()),
                         LocalDateTime.of(2027, 1, 10, 17, 0),
                         LocalDateTime.of(2027, 1, 10, 20, 0))));
     }

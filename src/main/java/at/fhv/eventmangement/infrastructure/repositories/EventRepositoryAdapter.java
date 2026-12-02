@@ -1,5 +1,9 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+
+import at.fhv.eventmangement.domain.IDs.EventId;
+
 import at.fhv.eventmangement.domain.model.Event;
 import at.fhv.eventmangement.domain.model.EventStatus;
 import at.fhv.eventmangement.domain.repositories.EventRepository;
@@ -12,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 @Transactional(readOnly = true)
@@ -49,8 +52,8 @@ public class EventRepositoryAdapter implements EventRepository {
     }
 
     @Override
-    public Optional<Event> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+    public Optional<Event> findById(EventId id) {
+        return jpa.findById(id.id()).map(mapper::toDomain);
     }
 
     @Override
@@ -58,8 +61,8 @@ public class EventRepositoryAdapter implements EventRepository {
     public Event save(Event event) {
         EventEntity entity = mapper.toEntity(event);
 
-        entity.setEventCategory(categoryJpa.getReferenceById(event.getEventCategory().getId()));
-        entity.setEventOrganizer(organizerJpa.getReferenceById(event.getEventOrganizer().getId()));
+        entity.setEventCategory(categoryJpa.getReferenceById(event.getEventCategory().getId().id()));
+        entity.setEventOrganizer(organizerJpa.getReferenceById(event.getEventOrganizer().getId().id()));
         return mapper.toDomain(jpa.save(entity));
     }
 
@@ -75,7 +78,7 @@ public class EventRepositoryAdapter implements EventRepository {
     }
 
     @Override
-    public List<Event> findByEventOrganizerId(UUID organizerId) {
-        return jpa.findByEventOrganizerId(organizerId).stream().map(mapper::toDomain).toList();
+    public List<Event> findByEventOrganizerId(EventOrganizerId organizerId) {
+        return jpa.findByEventOrganizerId(organizerId.id()).stream().map(mapper::toDomain).toList();
     }
 }

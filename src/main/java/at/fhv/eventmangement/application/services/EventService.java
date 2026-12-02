@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.services;
 
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.dto.EventUpdateResultDto;
 import at.fhv.eventmangement.application.form.EventForm;
@@ -8,7 +9,6 @@ import at.fhv.eventmangement.domain.exceptions.*;
 import jakarta.validation.Valid;
 
 import java.util.List;
-import java.util.UUID;
 
 public interface EventService {
     List<EventDto> getAllEvents();
@@ -19,7 +19,7 @@ public interface EventService {
 
     List<String> getEventLocation();
 
-    EventDto getEventById(UUID id) throws EventNotFoundException;
+    EventDto getEventById(EventId id) throws EventNotFoundException;
 
     List<EventDto> getManagedEvents(String username);
 
@@ -28,12 +28,12 @@ public interface EventService {
     EventDto addEvent(@Valid EventForm form, String username)
             throws EventAlreadyExistsException, EventCategoryNotFoundException, EventOrganizerNotFoundException;
 
-    EventDto getEventForEdit(UUID id, String username) throws EventNotFoundException, NotEventOwnerException;
+    EventDto getEventForEdit(EventId id, String username) throws EventNotFoundException, NotEventOwnerException;
     
-    EventUpdateResultDto updateEvent(UUID id, @Valid EventForm form, String username)
+    EventUpdateResultDto updateEvent(EventId id, @Valid EventForm form, String username)
             throws EventNotFoundException, EventAlreadyExistsException, EventCategoryNotFoundException,
             EventDateHasBookingsException, MaxParticipantsBelowBookedPlacesException, NotEventOwnerException;
 
-    EventUpdateResultDto cancelEvent(UUID id, String username)
+    EventUpdateResultDto cancelEvent(EventId id, String username)
             throws EventNotFoundException, EventAlreadyCancelledException, NotEventOwnerException;
 }

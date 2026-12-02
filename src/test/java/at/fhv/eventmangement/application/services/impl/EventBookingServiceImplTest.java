@@ -5,6 +5,10 @@ import at.fhv.eventmangement.application.form.EventBookingForm;
 import at.fhv.eventmangement.application.mappers.EventBookingMapper;
 import at.fhv.eventmangement.application.services.BookingNumberGenerator;
 import at.fhv.eventmangement.application.services.NotificationService;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
 import at.fhv.eventmangement.domain.model.*;
@@ -58,34 +62,31 @@ class EventBookingServiceImplTest {
     @InjectMocks
     private EventBookingServiceImpl eventBookingService;
 
-    private final UUID eventId = UUID.randomUUID();
-    private final UUID dateId = UUID.randomUUID();
-    private final Customer anna = Customer.builder()
-            .id(UUID.randomUUID())
-            .contactInfo(new ContactInfo("Anna", "Street 1", "anna@test.com"))
-            .build();
+    private final EventId eventId = new EventId(UUID.randomUUID());
+    private final EventDateId dateId = new EventDateId(UUID.randomUUID());
+    private final Customer anna = Customer.create()
+            .setId(new CustomerId(UUID.randomUUID()))
+            .setContactInfo(new ContactInfo("Anna", "Street 1", "anna@test.com"));
     private EventDate eventDate;
 
     @BeforeEach
     void setUp() {
-        Event event = Event.builder()
-                .id(eventId)
-                .name("Summer Hike")
-                .price(new BigDecimal("150.00"))
-                .maxParticipants(10)
-                .eventStatus(EventStatus.ACTIVE)
-                .build();
-        eventDate = EventDate.builder()
-                .id(dateId)
-                .event(event)
-                .startTime(LocalDateTime.of(2027, 5, 1, 9, 0))
-                .endTime(LocalDateTime.of(2027, 5, 1, 17, 0))
-                .build();
+        Event event = Event.create()
+                .setId(eventId)
+                .setName("Summer Hike")
+                .setPrice(new BigDecimal("150.00"))
+                .setMaxParticipants(10)
+                .setEventStatus(EventStatus.ACTIVE);
+        eventDate = EventDate.create()
+                .setId(dateId)
+                .setEvent(event)
+                .setStartTime(LocalDateTime.of(2027, 5, 1, 9, 0))
+                .setEndTime(LocalDateTime.of(2027, 5, 1, 17, 0));
     }
 
     private EventBookingForm groupBooking(int places) {
         return EventBookingForm.builder()
-                .eventDateId(dateId)
+                .eventDateId(dateId.id())
                 .eventBookingType(EventBookingType.GROUP)
                 .places(places)
                 .paymentMethod(PaymentMethod.CARD)
@@ -94,16 +95,15 @@ class EventBookingServiceImplTest {
 
     // The account of the logged-in user anna, linked to the given customer (or none)
     private void loggedIn(Customer linkedCustomer) {
-        when(userAccountRepository.findByUsername(USERNAME)).thenReturn(Optional.of(UserAccount.builder()
-                .username(USERNAME)
-                .enabled(true)
-                .customer(linkedCustomer)
-                .build()));
+        when(userAccountRepository.findByUsername(USERNAME)).thenReturn(Optional.of(UserAccount.create()
+                .setUsername(USERNAME)
+                .setEnabled(true)
+                .setCustomer(linkedCustomer)));
     }
 
     // Booking succeeds up to the point where it is saved (save returns the booking with an id)
     private UUID bookingCanBeSaved() {
-        UUID bookingId = UUID.randomUUID();
+        EventBookingId bookingId = new EventBookingId(UUID.randomUUID());
         when(eventDateRepository.findById(dateId)).thenReturn(Optional.of(eventDate));
         when(eventBookingRepository.sumBookedPlaces(dateId)).thenReturn(0);
         when(bookingNumberGenerator.next()).thenReturn("BK-ABCDEFGH");
@@ -112,7 +112,7 @@ class EventBookingServiceImplTest {
             booking.setId(bookingId);
             return booking;
         });
-        return bookingId;
+        return bookingId.id();
     }
 
     // book
@@ -143,7 +143,7 @@ class EventBookingServiceImplTest {
 
         ArgumentCaptor<Invoice> invoice = ArgumentCaptor.forClass(Invoice.class);
         verify(invoiceRepository).save(invoice.capture());
-        assertThat(invoice.getValue().getBookingId()).isEqualTo(bookingId);
+        assertThat(invoice.getValue().getBookingId().id()).isEqualTo(bookingId);
         assertThat(invoice.getValue().getInvoiceStatus()).isEqualTo(InvoiceStatus.INTERM);
         assertThat(invoice.getValue().getContactInfo().getName()).isEqualTo("Anna");
         assertThat(invoice.getValue().getItems()).singleElement()
@@ -193,7 +193,7 @@ class EventBookingServiceImplTest {
 
     @Test
     void getBookingsForCurrentCustomer_returnsBookingsOfLinkedCustomer() throws Exception {
-        EventBooking booking = EventBooking.builder().bookingNumber("BK-ABCDEFGH").customer(anna).build();
+        EventBooking booking = EventBooking.create().setBookingNumber("BK-ABCDEFGH").setCustomer(anna);
         EventBookingDto dto = mock(EventBookingDto.class);
         loggedIn(anna);
         when(eventBookingRepository.findByCustomerId(anna.getId())).thenReturn(List.of(booking));
@@ -204,7 +204,7 @@ class EventBookingServiceImplTest {
 
     @Test
     void getBookingByNumber_ownBooking_isFound() throws Exception {
-        EventBooking booking = EventBooking.builder().bookingNumber("BK-ABCDEFGH").customer(anna).build();
+        EventBooking booking = EventBooking.create().setBookingNumber("BK-ABCDEFGH").setCustomer(anna);
         EventBookingDto dto = mock(EventBookingDto.class);
         loggedIn(anna);
         when(eventBookingRepository.findByBookingNumber("BK-ABCDEFGH")).thenReturn(Optional.of(booking));
@@ -215,8 +215,8 @@ class EventBookingServiceImplTest {
 
     @Test
     void getBookingByNumber_bookingOfAnotherCustomer_isNotFound() throws Exception {
-        Customer bernd = Customer.builder().id(UUID.randomUUID()).build();
-        EventBooking foreign = EventBooking.builder().bookingNumber("BK-OTHER123").customer(bernd).build();
+        Customer bernd = Customer.create().setId(new CustomerId(UUID.randomUUID()));
+        EventBooking foreign = EventBooking.create().setBookingNumber("BK-OTHER123").setCustomer(bernd);
         loggedIn(anna);
         when(eventBookingRepository.findByBookingNumber("BK-OTHER123")).thenReturn(Optional.of(foreign));
 
@@ -227,12 +227,11 @@ class EventBookingServiceImplTest {
     // next booking for the main page
 
     private EventBooking bookingOn(LocalDateTime start, EventBookingStatus status) {
-        return EventBooking.builder()
-                .bookingNumber("BK-" + start.getDayOfMonth() + status)
-                .customer(anna)
-                .eventDate(EventDate.builder().startTime(start).endTime(start.plusHours(3)).build())
-                .eventBookingStatus(status)
-                .build();
+        return EventBooking.create()
+                .setBookingNumber("BK-" + start.getDayOfMonth() + status)
+                .setCustomer(anna)
+                .setEventDate(EventDate.create().setStartTime(start).setEndTime(start.plusHours(3)))
+                .setEventBookingStatus(status);
     }
 
     @Test

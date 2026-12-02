@@ -1,9 +1,9 @@
 package at.fhv.eventmangement.application.dto;
 
-import java.util.UUID;
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
 
 public record EventCategoryDto(
-        UUID id,
+        EventCategoryId id,
         String categoryName
 ) {
 }

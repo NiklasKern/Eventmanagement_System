@@ -3,6 +3,13 @@ package at.fhv.eventmangement.presentation.controllers;
 import at.fhv.eventmangement.application.dto.*;
 import at.fhv.eventmangement.application.services.*;
 import at.fhv.eventmangement.domain.exceptions.*;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.domain.model.EventBookingStatus;
 import at.fhv.eventmangement.domain.model.EventBookingType;
 import at.fhv.eventmangement.domain.model.PaymentMethod;
@@ -58,22 +65,22 @@ class CustomerEventControllerTest {
     private final UUID eventDateId = UUID.randomUUID();
 
     private EventDto bookableEvent() {
-        return new EventDto(eventId, "Summer Hike", "A nice walk", "Dornbirn",
+        return new EventDto(new EventId(eventId), "Summer Hike", "A nice walk", "Dornbirn",
                 new BigDecimal("25"), 1, 10, "ACTIVE",
-                new EventCategoryDto(categoryId, "Hiking"),
-                new EventOrganizerDto(UUID.randomUUID(), new ContactInfoDto("Alpine Club", "Street 1", "a@b.at")),
-                List.of(new EventDateDto(eventDateId, LocalDateTime.of(2027, 1, 10, 17, 0),
+                new EventCategoryDto(new EventCategoryId(categoryId), "Hiking"),
+                new EventOrganizerDto(new EventOrganizerId(UUID.randomUUID()), new ContactInfoDto("Alpine Club", "Street 1", "a@b.at")),
+                List.of(new EventDateDto(new EventDateId(eventDateId), LocalDateTime.of(2027, 1, 10, 17, 0),
                         LocalDateTime.of(2027, 1, 10, 20, 0))));
     }
 
     private CustomerDto defaultCustomer() {
-        return new CustomerDto(UUID.randomUUID(), new ContactInfoDto("test-customer", "Street 2", "c@test.com"),
+        return new CustomerDto(new CustomerId(UUID.randomUUID()), new ContactInfoDto("test-customer", "Street 2", "c@test.com"),
                 null, null);
     }
 
     private EventBookingDto booking(UUID id) {
-        return new EventBookingDto(id, "BK-ABCDEFGH", null,
-                new EventDateDto(eventDateId, LocalDateTime.of(2027, 1, 10, 17, 0), LocalDateTime.of(2027, 1, 10, 20, 0)),
+        return new EventBookingDto(new EventBookingId(id), "BK-ABCDEFGH", null,
+                new EventDateDto(new EventDateId(eventDateId), LocalDateTime.of(2027, 1, 10, 17, 0), LocalDateTime.of(2027, 1, 10, 20, 0)),
                 EventBookingType.GROUP, 2, new BigDecimal("50.00"), PaymentMethod.CARD, null, null,
                 EventBookingStatus.CONFIRMED, List.of(), LocalDateTime.of(2026, 11, 25, 10, 0));
     }
@@ -88,7 +95,7 @@ class CustomerEventControllerTest {
 
     @Test
     void bookingForm_showsEventAndCustomer() throws Exception {
-        when(eventService.getEventById(eventId)).thenReturn(bookableEvent());
+        when(eventService.getEventById(new EventId(eventId))).thenReturn(bookableEvent());
         when(customerService.getCurrentCustomer("user")).thenReturn(defaultCustomer());
 
         mockMvc.perform(get("/customer/event/{id}/book", eventId))
@@ -101,7 +108,7 @@ class CustomerEventControllerTest {
     @Test
     void bookingForm_unknownEvent_redirectsToEventListWithError() throws Exception {
         when(customerService.getCurrentCustomer("user")).thenReturn(defaultCustomer());
-        when(eventService.getEventById(eventId)).thenThrow(new EventNotFoundException());
+        when(eventService.getEventById(new EventId(eventId))).thenThrow(new EventNotFoundException());
 
         mockMvc.perform(get("/customer/event/{id}/book", eventId))
                 .andExpect(status().is3xxRedirection())
@@ -123,7 +130,7 @@ class CustomerEventControllerTest {
         UUID bookingId = UUID.randomUUID();
         UUID invoiceId = UUID.randomUUID();
         when(eventBookingService.book(any(), any(), eq("user"))).thenReturn(booking(bookingId));
-        when(invoiceService.getInvoiceForBooking(bookingId)).thenReturn(new InvoiceDto(invoiceId, bookingId,
+        when(invoiceService.getInvoiceForBooking(new EventBookingId(bookingId))).thenReturn(new InvoiceDto(new InvoiceId(invoiceId), new EventBookingId(bookingId),
                 null, null, null, null, List.of(), null, null, null, null, null, true));
 
         postGroupBooking(2)
@@ -136,7 +143,7 @@ class CustomerEventControllerTest {
     void book_success_invoiceMissing_redirectsToEventList() throws Exception {
         UUID bookingId = UUID.randomUUID();
         when(eventBookingService.book(any(), any(), eq("user"))).thenReturn(booking(bookingId));
-        when(invoiceService.getInvoiceForBooking(bookingId)).thenThrow(new InvoiceNotFoundException());
+        when(invoiceService.getInvoiceForBooking(new EventBookingId(bookingId))).thenThrow(new InvoiceNotFoundException());
 
         postGroupBooking(2)
                 .andExpect(redirectedUrl("/customer/events"))
@@ -146,7 +153,7 @@ class CustomerEventControllerTest {
     @Test
     void book_notEnoughPlaces_showsErrorOnPlacesField() throws Exception {
         when(eventBookingService.book(any(), any(), eq("user"))).thenThrow(new NotEnoughPlacesException(3));
-        when(eventService.getEventById(eventId)).thenReturn(bookableEvent());
+        when(eventService.getEventById(new EventId(eventId))).thenReturn(bookableEvent());
 
         postGroupBooking(4)
                 .andExpect(status().isOk())
@@ -158,7 +165,7 @@ class CustomerEventControllerTest {
     @Test
     void book_eventNotBookable_showsErrorOnDateField() throws Exception {
         when(eventBookingService.book(any(), any(), eq("user"))).thenThrow(new EventNotBookableException());
-        when(eventService.getEventById(eventId)).thenReturn(bookableEvent());
+        when(eventService.getEventById(new EventId(eventId))).thenReturn(bookableEvent());
 
         postGroupBooking(2)
                 .andExpect(view().name("customer_events"))
@@ -169,7 +176,7 @@ class CustomerEventControllerTest {
     @Test
     void book_accountWithoutCustomer_showsGlobalError() throws Exception {
         when(eventBookingService.book(any(), any(), eq("user"))).thenThrow(new CustomerNotFoundException());
-        when(eventService.getEventById(eventId)).thenReturn(bookableEvent());
+        when(eventService.getEventById(new EventId(eventId))).thenReturn(bookableEvent());
 
         postGroupBooking(2)
                 .andExpect(view().name("customer_events"))
@@ -179,7 +186,7 @@ class CustomerEventControllerTest {
 
     @Test
     void book_invalidForm_doesNotCallService() throws Exception {
-        when(eventService.getEventById(eventId)).thenReturn(bookableEvent());
+        when(eventService.getEventById(new EventId(eventId))).thenReturn(bookableEvent());
 
         mockMvc.perform(post("/customer/event/{id}/book", eventId).with(csrf()))
                 .andExpect(view().name("customer_events"))
@@ -191,7 +198,7 @@ class CustomerEventControllerTest {
     @Test
     void book_eventDisappearedWhileShowingErrors_redirectsWithError() throws Exception {
         when(eventBookingService.book(any(), any(), eq("user"))).thenThrow(new NotEnoughPlacesException(0));
-        when(eventService.getEventById(eventId)).thenThrow(new EventNotFoundException());
+        when(eventService.getEventById(new EventId(eventId))).thenThrow(new EventNotFoundException());
 
         postGroupBooking(2)
                 .andExpect(redirectedUrl("/customer/events"))

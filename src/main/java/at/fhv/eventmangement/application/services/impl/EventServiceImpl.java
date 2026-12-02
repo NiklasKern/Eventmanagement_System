@@ -1,5 +1,8 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.dto.EventUpdateResultDto;
 import at.fhv.eventmangement.application.form.EventDateForm;
@@ -19,7 +22,6 @@ import org.springframework.validation.annotation.Validated;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Validated
 @Service
@@ -58,7 +60,7 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public EventDto getEventById(UUID id) throws EventNotFoundException {
+    public EventDto getEventById(EventId id) throws EventNotFoundException {
         return eventMapper.toDto(eventRepository.findById(id)
                 .orElseThrow(EventNotFoundException::new));
     }
@@ -67,7 +69,7 @@ public class EventServiceImpl implements EventService {
     // only afterwards the customers are notified. Only successfully notified customers are returned.
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public EventUpdateResultDto updateEvent(UUID id, EventForm form, String username)
+    public EventUpdateResultDto updateEvent(EventId id, EventForm form, String username)
             throws EventNotFoundException, EventAlreadyExistsException, EventCategoryNotFoundException,
             EventDateHasBookingsException, MaxParticipantsBelowBookedPlacesException, NotEventOwnerException {
 
@@ -105,30 +107,28 @@ public class EventServiceImpl implements EventService {
         }
 
         EventCategory category = eventCategoryRepository
-                .findById(eventForm.getEventCategoryId())
+                .findById(new EventCategoryId(eventForm.getEventCategoryId()))
                 .orElseThrow(EventCategoryNotFoundException::new);
 
-        EventOrganizer organizer = organizerFor(account(username), eventForm.getEventOrganizerId());
+        EventOrganizer organizer = organizerFor(account(username), eventForm.getEventOrganizerId() == null ? null : new EventOrganizerId(eventForm.getEventOrganizerId()));
 
         //Create new event to prevent unexpected input
-        Event event = Event.builder()
-                .name(eventForm.getName())
-                .description(Optional.ofNullable(eventForm.getDescription()).orElse(""))
-                .location(eventForm.getLocation())
-                .price(eventForm.getPrice())
-                .minParticipants(eventForm.getMinParticipants())
-                .maxParticipants(eventForm.getMaxParticipants())
-                .eventStatus(EventStatus.ACTIVE)
-                .eventCategory(category)
-                .eventOrganizer(organizer)
-                .build();
+        Event event = Event.create()
+                .setName(eventForm.getName())
+                .setDescription(Optional.ofNullable(eventForm.getDescription()).orElse(""))
+                .setLocation(eventForm.getLocation())
+                .setPrice(eventForm.getPrice())
+                .setMinParticipants(eventForm.getMinParticipants())
+                .setMaxParticipants(eventForm.getMaxParticipants())
+                .setEventStatus(EventStatus.ACTIVE)
+                .setEventCategory(category)
+                .setEventOrganizer(organizer);
 
         for (EventDateForm eventDateForm : eventForm.getEventDates()) {
-            event.getEventDates().add(EventDate.builder()
-                    .event(event)
-                    .startTime(eventDateForm.getStartTime())
-                    .endTime(eventDateForm.getEndTime())
-                    .build());
+            event.getEventDates().add(EventDate.create()
+                    .setEvent(event)
+                    .setStartTime(eventDateForm.getStartTime())
+                    .setEndTime(eventDateForm.getEndTime()));
         }
 
         // Save event to db and return saved eventdto
@@ -137,7 +137,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public EventUpdateResultDto cancelEvent(UUID id, String username)
+    public EventUpdateResultDto cancelEvent(EventId id, String username)
             throws EventNotFoundException, EventAlreadyCancelledException, NotEventOwnerException {
 
         editableEvent(id, username);
@@ -185,7 +185,7 @@ public class EventServiceImpl implements EventService {
 
     // Edit form: only open it if the user may save it afterwards
     @Override
-    public EventDto getEventForEdit(UUID id, String username) throws EventNotFoundException, NotEventOwnerException {
+    public EventDto getEventForEdit(EventId id, String username) throws EventNotFoundException, NotEventOwnerException {
         return eventMapper.toDto(editableEvent(id, username));
     }
 
@@ -202,7 +202,7 @@ public class EventServiceImpl implements EventService {
                 .status(EventStatus.ACTIVE)
                 .text(blankToNull(searchForm.getText()))
                 .location(blankToNull(searchForm.getLocation()))
-                .categoryId(searchForm.getCategoryId())
+                .categoryId(searchForm.getCategoryId() == null ? null : new EventCategoryId(searchForm.getCategoryId()))
                 .from(firstDay == null ? null : firstDay.atStartOfDay())
                 .to(lastDay == null ? null : lastDay.plusDays(1).atStartOfDay())
                 .priceFrom(searchForm.getPriceFrom())
@@ -217,7 +217,7 @@ public class EventServiceImpl implements EventService {
     }
 
     // Loads the event and checks that the user may change it
-    private Event editableEvent(UUID id, String username) throws EventNotFoundException, NotEventOwnerException {
+    private Event editableEvent(EventId id, String username) throws EventNotFoundException, NotEventOwnerException {
         Event event = eventRepository.findById(id).orElseThrow(EventNotFoundException::new);
         if (!account(username).canEdit(event)) {
             throw new NotEventOwnerException();
@@ -227,7 +227,7 @@ public class EventServiceImpl implements EventService {
 
     // Providers always create for their own organizer.
     // Users with EDIT_ALL_EVENTS (Event Management, Admin) may choose one in the form.
-    private EventOrganizer organizerFor(UserAccount account, UUID chosenOrganizerId) throws EventOrganizerNotFoundException {
+    private EventOrganizer organizerFor(UserAccount account, EventOrganizerId chosenOrganizerId) throws EventOrganizerNotFoundException {
         boolean mayChoose = account.hasPermission(Permissions.EDIT_ALL_EVENTS);
 
         if (chosenOrganizerId != null && mayChoose) {

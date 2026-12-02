@@ -1,5 +1,8 @@
 package at.fhv.eventmangement;
 
+import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.form.*;
 import at.fhv.eventmangement.application.services.*;
@@ -17,7 +20,6 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 // Demo data for local development (profile "local" only, never in production).
 // Runs after SecurityDataInitializer (@Order(0)), so the built-in roles already exist.
@@ -80,8 +82,8 @@ public class EventmanagementApplicationRunner implements ApplicationRunner {
                 .username(DEMO_PROVIDER)
                 .password(DEMO_PROVIDER_PASSWORD)
                 .confirmPassword(DEMO_PROVIDER_PASSWORD)
-                .roleId(roleId(Role.EVENT_PROVIDER))
-                .organizerId(organizerId(DEFAULT_ORGANIZER))
+                .roleId(roleId(Role.EVENT_PROVIDER).id())
+                .organizerId(organizerId(DEFAULT_ORGANIZER).id())
                 .build());
 
         // Login "customer" → books for test-customer
@@ -89,8 +91,8 @@ public class EventmanagementApplicationRunner implements ApplicationRunner {
                 .username(DEMO_CUSTOMER)
                 .password(DEMO_CUSTOMER_PASSWORD)
                 .confirmPassword(DEMO_CUSTOMER_PASSWORD)
-                .roleId(roleId(Role.CUSTOMER))
-                .customerId(customerId(DEFAULT_CUSTOMER))
+                .roleId(roleId(Role.CUSTOMER).id())
+                .customerId(customerId(DEFAULT_CUSTOMER).id())
                 .build());
 
         eventCategoryService.addCategory(new EventCategoryForm(
@@ -109,31 +111,31 @@ public class EventmanagementApplicationRunner implements ApplicationRunner {
                 .minParticipants(3)
                 .maxParticipants(50)
                 .eventCategoryId(eventCategoryService
-                        .getAllEventCategories().getFirst().id())
+                        .getAllEventCategories().getFirst().id().id())
                 .build(), DEMO_PROVIDER);
 
         // Demo booking, so a customer gets notified when the event is changed
         EventDto event = eventService.getAllEvents().getFirst();
         eventBookingService.book(event.id(), EventBookingForm.builder()
-                .eventDateId(event.eventDates().getFirst().id())
+                .eventDateId(event.eventDates().getFirst().id().id())
                 .eventBookingType(EventBookingType.INDIVIDUAL)
                 .paymentMethod(PaymentMethod.CARD)
                 .build(), DEMO_CUSTOMER);
     }
 
-    private UUID roleId(String roleName) {
+    private RoleId roleId(String roleName) {
         return roleService.getAllRoles().stream()
                 .filter(role -> role.name().equals(roleName))
                 .findFirst().orElseThrow().id();
     }
 
-    private UUID organizerId(String name) {
+    private EventOrganizerId organizerId(String name) {
         return eventOrganizerService.getAllOrganizers().stream()
                 .filter(organizer -> organizer.contactInfo().name().equals(name))
                 .findFirst().orElseThrow().id();
     }
 
-    private UUID customerId(String name) {
+    private CustomerId customerId(String name) {
         return customerService.getAllCustomers().stream()
                 .filter(customer -> customer.contactInfo().name().equals(name))
                 .findFirst().orElseThrow().id();

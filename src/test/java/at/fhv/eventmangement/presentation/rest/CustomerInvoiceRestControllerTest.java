@@ -4,6 +4,8 @@ import at.fhv.eventmangement.application.dto.ContactInfoDto;
 import at.fhv.eventmangement.application.dto.InvoiceDto;
 import at.fhv.eventmangement.application.form.InvoiceForm;
 import at.fhv.eventmangement.application.services.InvoiceService;
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotFoundException;
 import at.fhv.eventmangement.domain.model.InvoiceStatus;
@@ -48,7 +50,7 @@ class CustomerInvoiceRestControllerTest {
     private final UUID id = UUID.randomUUID();
 
     private InvoiceDto invoice(InvoiceStatus status) {
-        return new InvoiceDto(id, UUID.randomUUID(), LocalDateTime.now(),
+        return new InvoiceDto(new InvoiceId(id), new EventBookingId(UUID.randomUUID()), LocalDateTime.now(),
                 new ContactInfoDto("Firma GmbH", "Hauptplatz 1", "office@firma.at"), status, PaymentMethod.CARD,
                 List.of(), new BigDecimal("100.00"), new BigDecimal("20.00"), new BigDecimal("120.00"),
                 new BigDecimal("36.00"), new BigDecimal("84.00"), status == InvoiceStatus.INTERM);
@@ -65,7 +67,7 @@ class CustomerInvoiceRestControllerTest {
 
     @Test
     void getInvoice_returnsJson() throws Exception {
-        when(invoiceService.getInvoice(id, "user")).thenReturn(invoice(InvoiceStatus.INTERM));
+        when(invoiceService.getInvoice(new InvoiceId(id), "user")).thenReturn(invoice(InvoiceStatus.INTERM));
 
         mockMvc.perform(get("/api/customer/invoice/{id}/info", id))
                 .andExpect(status().isOk())
@@ -75,7 +77,7 @@ class CustomerInvoiceRestControllerTest {
 
     @Test
     void getInvoice_unknownOrForeign_returns404() throws Exception {
-        when(invoiceService.getInvoice(id, "user")).thenThrow(new InvoiceNotFoundException());
+        when(invoiceService.getInvoice(new InvoiceId(id), "user")).thenThrow(new InvoiceNotFoundException());
 
         mockMvc.perform(get("/api/customer/invoice/{id}/info", id))
                 .andExpect(status().isNotFound())
@@ -84,7 +86,7 @@ class CustomerInvoiceRestControllerTest {
 
     @Test
     void requestChanges_valid_passesAddressToServiceForLoggedInUser() throws Exception {
-        when(invoiceService.requestChanges(eq(id), any(), eq("user"))).thenReturn(invoice(InvoiceStatus.INTERM));
+        when(invoiceService.requestChanges(eq(new InvoiceId(id)), any(), eq("user"))).thenReturn(invoice(InvoiceStatus.INTERM));
 
         mockMvc.perform(put("/api/customer/invoice/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -92,13 +94,13 @@ class CustomerInvoiceRestControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.contactInfo.name").value("Firma GmbH"));
 
-        verify(invoiceService).requestChanges(eq(id), argThat((InvoiceForm f) ->
+        verify(invoiceService).requestChanges(eq(new InvoiceId(id)), argThat((InvoiceForm f) ->
                 f.getName().equals("Firma GmbH") && f.getAddress().equals("Hauptplatz 1")), eq("user"));
     }
 
     @Test
     void requestChanges_ownPricesInRequest_areIgnored() throws Exception {
-        when(invoiceService.requestChanges(eq(id), any(), eq("user"))).thenReturn(invoice(InvoiceStatus.INTERM));
+        when(invoiceService.requestChanges(eq(new InvoiceId(id)), any(), eq("user"))).thenReturn(invoice(InvoiceStatus.INTERM));
 
         mockMvc.perform(put("/api/customer/invoice/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -127,7 +129,7 @@ class CustomerInvoiceRestControllerTest {
 
     @Test
     void requestChanges_finalInvoice_returns409() throws Exception {
-        when(invoiceService.requestChanges(eq(id), any(), eq("user"))).thenThrow(new InvoiceNotEditableException());
+        when(invoiceService.requestChanges(eq(new InvoiceId(id)), any(), eq("user"))).thenThrow(new InvoiceNotEditableException());
 
         mockMvc.perform(put("/api/customer/invoice/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -138,7 +140,7 @@ class CustomerInvoiceRestControllerTest {
 
     @Test
     void requestChanges_unknownOrForeign_returns404() throws Exception {
-        when(invoiceService.requestChanges(eq(id), any(), eq("user"))).thenThrow(new InvoiceNotFoundException());
+        when(invoiceService.requestChanges(eq(new InvoiceId(id)), any(), eq("user"))).thenThrow(new InvoiceNotFoundException());
 
         mockMvc.perform(put("/api/customer/invoice/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -148,7 +150,7 @@ class CustomerInvoiceRestControllerTest {
 
     @Test
     void confirm_returnsFinalInvoice() throws Exception {
-        when(invoiceService.confirm(id, "user")).thenReturn(invoice(InvoiceStatus.FINAL));
+        when(invoiceService.confirm(new InvoiceId(id), "user")).thenReturn(invoice(InvoiceStatus.FINAL));
 
         mockMvc.perform(put("/api/customer/invoice/{id}/confirm", id))
                 .andExpect(status().isOk())
