@@ -1,6 +1,8 @@
 package at.fhv.eventmangement.domain.model;
 
 // Everything that a user could be allowed to do.
+// When adding a value: existing role sdo not automatically get it, so it has to be ticked manually in the role manager.
+// Same thing for Renaming or removing a value
 public enum Permissions {
     // Events
     EVENT_VIEW("See the event catalog"),

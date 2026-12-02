@@ -19,6 +19,16 @@ import java.util.Set;
 
 import static at.fhv.eventmangement.domain.model.Permissions.*;
 
+/*
+ * Default permissions of the built-in roles. They are ONLY used when a role does not exist yet.
+ * After that, the database is the source of truth: admins may change the permissions of built-in roles
+ * in the role manager, and overwriting them on every start would silently undo those changes.
+ *
+ * Therefore, changing this list (or adding a value to the Permissions enum) does NOT update
+ * roles in an existing database, not even Admin. To apply such a change either
+ *   - tick the permissions in the role manager (/admin/roles), or
+ *   - reset the database
+ */
 @Slf4j
 @Service
 @Transactional(readOnly = true)
@@ -45,6 +55,7 @@ public class SecuritySetupServiceImpl implements SecuritySetupService {
         this.userAccountService = userAccountService;
     }
 
+    // Only creates roles that are missing, existing roles are left untouched on purpose. (See comment on BUILT_IN_ROLES)
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void ensureBuiltInRoles() {

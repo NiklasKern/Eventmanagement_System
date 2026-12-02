@@ -32,7 +32,9 @@ public class Role extends BaseModel {
     @Builder.Default
     private Set<Permissions> permissions = EnumSet.noneOf(Permissions.class);
 
-    // check if the role is builtIn, true for the roles above
+    // check if the role is builtIn, true for roles created by SecuritySetupServiceImpl
+    // They cannot be renamed or deleted. Their permissions can be changed in the role manager,
+    // so the DB decides what permissions they have in the end.
     private boolean builtIn;
 
     public boolean hasPermission(Permissions permission) {
