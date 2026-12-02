@@ -32,17 +32,13 @@ public class EventCategoryServiceImpl implements EventCategoryService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addCategory(EventCategoryForm form) throws EventCategoryAlreadyExistsException {
-
         String name = form.getCategoryName().trim();
 
         if (eventCategoryRepository.existsByCategoryNameIgnoreCase(name)) {
             throw new EventCategoryAlreadyExistsException();
         }
 
-        eventCategoryRepository.save(EventCategory.builder()
-                .categoryName(name)
-                .build()
-        );
+        eventCategoryRepository.save(EventCategory.create(name));
     }
 
 }
