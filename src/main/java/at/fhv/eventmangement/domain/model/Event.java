@@ -1,6 +1,8 @@
 package at.fhv.eventmangement.domain.model;
 
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyCancelledException;
+import at.fhv.eventmangement.domain.exceptions.EventNotBookableException;
+import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
 
@@ -33,5 +35,25 @@ public class Event extends BaseModel{
 
     public boolean isCancelled() {
         return this.eventStatus == EventStatus.CANCELLED;
+    }
+
+    //Ensures the event is active and open for bookings//
+
+    public void ensureBookable() throws EventNotBookableException {
+        if (this.eventStatus != EventStatus.ACTIVE) {
+            throw new EventNotBookableException();
+        }
+    }
+    //Ensures enough capacity remains for the requested number of places//
+
+    public void ensureEnoughPlaces(int alreadyBooked, int requestedPlaces) throws NotEnoughPlacesException {
+        int remainingPlaces = this.maxParticipants - alreadyBooked;
+        if (requestedPlaces > remainingPlaces) {
+            throw new NotEnoughPlacesException(remainingPlaces);
+        }
+    }
+    //Calculates the total price for the given number of places//
+    public BigDecimal calculatePrice(int places) {
+        return this.price.multiply(BigDecimal.valueOf(places));
     }
 }

@@ -18,7 +18,7 @@ import at.fhv.eventmangement.domain.repositories.UserAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
+
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -59,33 +59,25 @@ public class EventBookingServiceImpl implements EventBookingService {
             throws EventDateNotFoundException, EventNotBookableException, NotEnoughPlacesException, CustomerNotFoundException {
 
         EventDate eventDate = eventDateRepository.findById(form.getEventDateId())
-                .filter(date -> date.getEvent().getId().equals(eventId))
+                .filter(date -> date.belongsTo(eventId))
                 .orElseThrow(EventDateNotFoundException::new);
 
         Event event = eventDate.getEvent();
+        event.ensureBookable();
 
-        if (event.getEventStatus() != EventStatus.ACTIVE) {
-            throw new EventNotBookableException();
-        }
-
-        // Only group bookings choose the number of places
-        int places = form.getEventBookingType() == EventBookingType.GROUP ? form.getPlaces() : 1;
-
+        int places = EventBooking.resolvePlaces(form.getEventBookingType(), form.getPlaces());
         int booked = eventBookingRepository.sumBookedPlaces(eventDate.getId());
-        if (booked + places > event.getMaxParticipants()) {
-            throw new NotEnoughPlacesException(event.getMaxParticipants() - booked);
-        }
+        event.ensureEnoughPlaces(booked, places);
 
-        EventBooking booking = EventBooking.builder()
-                .bookingNumber(bookingNumberGenerator.next())
-                .eventDate(eventDate)
-                .customer(currentCustomer(username))
-                .eventBookingType(form.getEventBookingType())
-                .places(places)
-                .price(event.getPrice().multiply(BigDecimal.valueOf(places)))
-                .paymentMethod(form.getPaymentMethod())
-                .eventBookingStatus(EventBookingStatus.CONFIRMED)
-                .build();
+        EventBooking booking = EventBooking.create(
+                bookingNumberGenerator.next(),
+                eventDate,
+                currentCustomer(username),
+                form.getEventBookingType(),
+                form.getPlaces(),
+                booked,
+                form.getPaymentMethod()
+        );
 
         EventBooking saved = eventBookingRepository.save(booking);
 
@@ -124,8 +116,7 @@ public class EventBookingServiceImpl implements EventBookingService {
         UUID customerId = currentCustomer(username).getId();
         return eventBookingRepository.findByBookingNumber(bookingNumber)
                 // a booking of another customer is treated like a booking that does not exist
-                .filter(booking -> booking.getCustomer() != null
-                        && customerId.equals(booking.getCustomer().getId()))
+                .filter(booking -> booking.belongsTo(customerId))
                 .map(eventBookingMapper::toDto);
     }
 
@@ -134,10 +125,7 @@ public class EventBookingServiceImpl implements EventBookingService {
     public Optional<EventBookingDto> getNextBookingForCurrentCustomer(String username) throws CustomerNotFoundException {
         LocalDateTime now = LocalDateTime.now();
         return eventBookingRepository.findByCustomerId(currentCustomer(username).getId()).stream()
-                .filter(booking -> booking.getEventBookingStatus() != EventBookingStatus.CANCELLED
-                        && booking.getEventBookingStatus() != EventBookingStatus.EXPIRED)
-                .filter(booking -> booking.getEventDate() != null
-                        && booking.getEventDate().getStartTime().isAfter(now))
+                .filter(booking -> booking.isUpcoming(now))
                 .min(Comparator.comparing(booking -> booking.getEventDate().getStartTime()))
                 .map(eventBookingMapper::toDto);
     }
