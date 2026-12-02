@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.application.dto.RoleDto;
 import at.fhv.eventmangement.application.form.RoleForm;
 import at.fhv.eventmangement.application.mappers.RoleMapper;
@@ -21,7 +22,6 @@ import org.springframework.validation.annotation.Validated;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 @Validated
 @Service
@@ -48,7 +48,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
-    public RoleDto getRole(UUID id) throws RoleNotFoundException {
+    public RoleDto getRole(RoleId id) throws RoleNotFoundException {
         return roleMapper.toDto(findRole(id));
     }
 
@@ -65,19 +65,18 @@ public class RoleServiceImpl implements RoleService {
             throw new RoleAlreadyExistsException();
         }
 
-        Role role = Role.builder()
-                .name(name)
-                .description(blankToNull(form.getDescription()))
-                .permissions(toEnumSet(form.getPermissions()))
-                .builtIn(false)
-                .build();
+        Role role = Role.create()
+                .setName(name)
+                .setDescription(blankToNull(form.getDescription()))
+                .setPermissions(toEnumSet(form.getPermissions()))
+                .setBuiltIn(false);
 
         return roleMapper.toDto(roleRepository.save(role));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public RoleDto updateRole(UUID id, RoleForm form) throws RoleNotFoundException, RoleAlreadyExistsException, ProtectedRoleException {
+    public RoleDto updateRole(RoleId id, RoleForm form) throws RoleNotFoundException, RoleAlreadyExistsException, ProtectedRoleException {
         Role role = findRole(id);
         String name = form.getName().trim();
 
@@ -103,7 +102,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteRole(UUID id) throws ProtectedRoleException, RoleNotFoundException, RoleInUseException {
+    public void deleteRole(RoleId id) throws ProtectedRoleException, RoleNotFoundException, RoleInUseException {
         Role role = findRole(id);
         if (role.isBuiltIn()) {
             throw new ProtectedRoleException("built-in roles cant be deleted");
@@ -114,7 +113,7 @@ public class RoleServiceImpl implements RoleService {
         roleRepository.deleteById(id);
     }
 
-    private Role findRole(UUID id) throws RoleNotFoundException {
+    private Role findRole(RoleId id) throws RoleNotFoundException {
         return roleRepository.findById(id).orElseThrow(RoleNotFoundException::new);
     }
 

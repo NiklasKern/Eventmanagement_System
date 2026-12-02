@@ -1,5 +1,8 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.application.form.EventDateForm;
 import at.fhv.eventmangement.application.form.EventForm;
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyExistsException;
@@ -42,7 +45,7 @@ class EventUpdateTransaction {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public Result apply(UUID id, EventForm form)
+    public Result apply(EventId id, EventForm form)
             throws EventNotFoundException, EventAlreadyExistsException, EventCategoryNotFoundException,
             EventDateHasBookingsException, MaxParticipantsBelowBookedPlacesException {
 
@@ -56,7 +59,7 @@ class EventUpdateTransaction {
         EventCategory category = eventCategoryRepository.findById(form.getEventCategoryId())
                 .orElseThrow(EventCategoryNotFoundException::new);
 
-        Map<UUID, EventDate> existing = event.getEventDates().stream()
+        Map<EventDateId, EventDate> existing = event.getEventDates().stream()
                 .collect(Collectors.toMap(EventDate::getId, Function.identity()));
 
         List<EventDate> updatedDates = new ArrayList<>();
@@ -72,11 +75,10 @@ class EventUpdateTransaction {
                 date.setEndTime(dateForm.getEndTime());
                 updatedDates.add(date);
             } else {
-                updatedDates.add(EventDate.builder()
-                        .event(event)
-                        .startTime(dateForm.getStartTime())
-                        .endTime(dateForm.getEndTime())
-                        .build());
+                updatedDates.add(EventDate.create()
+                        .setEvent(event)
+                        .setStartTime(dateForm.getStartTime())
+                        .setEndTime(dateForm.getEndTime()));
             }
         }
 
@@ -100,7 +102,7 @@ class EventUpdateTransaction {
         Event saved = eventRepository.save(event);
 
         // Every customer with an active booking, each only once
-        Map<UUID, Customer> customers = new LinkedHashMap<>();
+        Map<CustomerId, Customer> customers = new LinkedHashMap<>();
         eventBookingRepository.findActiveBookingsByEventId(id)
                 .forEach(b -> customers.putIfAbsent(b.getCustomer().getId(), b.getCustomer()));
 

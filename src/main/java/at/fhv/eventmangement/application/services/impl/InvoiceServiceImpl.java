@@ -1,5 +1,8 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
 import at.fhv.eventmangement.application.dto.InvoiceDto;
 import at.fhv.eventmangement.application.dto.InvoiceReviewDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
@@ -20,7 +23,6 @@ import at.fhv.eventmangement.domain.repositories.UserAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
 
 @Service
 public class InvoiceServiceImpl implements InvoiceService {
@@ -47,7 +49,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     @Transactional(readOnly = true)
-    public InvoiceDto previewInvoice(UUID eventId, EventBookingForm form, String username)
+    public InvoiceDto previewInvoice(EventId eventId, EventBookingForm form, String username)
             throws EventNotFoundException, CustomerNotFoundException {
 
         Event event = eventRepository.findById(eventId).orElseThrow(EventNotFoundException::new);
@@ -59,36 +61,35 @@ public class InvoiceServiceImpl implements InvoiceService {
         EventDate date = event.getEventDates().stream()
                 .filter(d -> d.getId() != null && d.getId().equals(form.getEventDateId()))
                 .findFirst()
-                .orElseGet(() -> EventDate.builder().build());
+                .orElseGet(() -> EventDate.create());
         date.setEvent(event);
 
-        EventBooking booking = EventBooking.builder()
-                .customer(customer)
-                .eventDate(date)
-                .eventBookingType(form.getEventBookingType())
-                .places(places)
-                .paymentMethod(form.getPaymentMethod())
-                .build();
+        EventBooking booking = EventBooking.create()
+                .setCustomer(customer)
+                .setEventDate(date)
+                .setEventBookingType(form.getEventBookingType())
+                .setPlaces(places)
+                .setPaymentMethod(form.getPaymentMethod());
 
         return invoiceMapper.toDto(Invoice.createInterimFor(booking));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public InvoiceDto getInvoice(UUID id, String username) throws InvoiceNotFoundException {
+    public InvoiceDto getInvoice(InvoiceId id, String username) throws InvoiceNotFoundException {
         return invoiceMapper.toDto(ownInvoice(id, username).invoice());
     }
 
     @Override
     @Transactional(readOnly = true)
-    public InvoiceDto getInvoiceForBooking(UUID bookingId) throws InvoiceNotFoundException {
+    public InvoiceDto getInvoiceForBooking(EventBookingId bookingId) throws InvoiceNotFoundException {
         return invoiceMapper.toDto(invoiceRepository.findByBookingId(bookingId)
                 .orElseThrow(InvoiceNotFoundException::new));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public InvoiceReviewDto getInvoiceReview(UUID id, String username) throws InvoiceNotFoundException {
+    public InvoiceReviewDto getInvoiceReview(InvoiceId id, String username) throws InvoiceNotFoundException {
         OwnInvoice own = ownInvoice(id, username);
         return new InvoiceReviewDto(
                 invoiceMapper.toDto(own.invoice()),
@@ -98,7 +99,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public InvoiceDto requestChanges(UUID id, InvoiceForm form, String username)
+    public InvoiceDto requestChanges(InvoiceId id, InvoiceForm form, String username)
             throws InvoiceNotFoundException, InvoiceNotEditableException {
         Invoice invoice = ownInvoice(id, username).invoice();
         applyChanges(invoice, form);
@@ -107,7 +108,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public InvoiceDto confirm(UUID id, String username) throws InvoiceNotFoundException, InvoiceNotEditableException {
+    public InvoiceDto confirm(InvoiceId id, String username) throws InvoiceNotFoundException, InvoiceNotEditableException {
         Invoice invoice = ownInvoice(id, username).invoice();
         invoice.confirm();
         return invoiceMapper.toDto(invoiceRepository.save(invoice));
@@ -115,7 +116,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public InvoiceDto confirm(UUID id, InvoiceForm form, String username)
+    public InvoiceDto confirm(InvoiceId id, InvoiceForm form, String username)
             throws InvoiceNotFoundException, InvoiceNotEditableException {
         Invoice invoice = ownInvoice(id, username).invoice();
         applyChanges(invoice, form);
@@ -125,11 +126,10 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     private void applyChanges(Invoice invoice, InvoiceForm form) throws InvoiceNotEditableException {
         invoice.requestChanges(
-                ContactInfo.builder()
-                        .name(form.getName().trim())
-                        .address(form.getAddress().trim())
-                        .email(form.getEmail().trim())
-                        .build(),
+                ContactInfo.create()
+                        .setName(form.getName().trim())
+                        .setAddress(form.getAddress().trim())
+                        .setEmail(form.getEmail().trim()),
                 form.getPaymentMethod());
     }
 
@@ -144,7 +144,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     private record OwnInvoice(Invoice invoice, EventBooking booking) {
     }
 
-    private OwnInvoice ownInvoice(UUID id, String username) throws InvoiceNotFoundException {
+    private OwnInvoice ownInvoice(InvoiceId id, String username) throws InvoiceNotFoundException {
         Invoice invoice = invoiceRepository.findById(id).orElseThrow(InvoiceNotFoundException::new);
         Customer customer = account(username).getCustomer();
         if (customer == null || invoice.getBookingId() == null) {
