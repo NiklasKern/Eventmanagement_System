@@ -5,6 +5,9 @@ import at.fhv.eventmangement.application.services.CustomerService;
 import at.fhv.eventmangement.application.services.EventOrganizerService;
 import at.fhv.eventmangement.application.services.RoleService;
 import at.fhv.eventmangement.application.services.UserAccountService;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.IDs.UserAccountId;
 import at.fhv.eventmangement.domain.exceptions.AccountAlreadyLinkedException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.UserAccountAlreadyExistsException;
@@ -46,8 +49,8 @@ class UserAccountControllerTest {
     @MockitoBean
     private EventOrganizerService eventOrganizerService;
 
-    private final UUID accountId = UUID.randomUUID();
-    private final UUID roleId = UUID.randomUUID();
+    private final UserAccountId accountId = new UserAccountId(UUID.randomUUID());
+    private final RoleId roleId = new RoleId(UUID.randomUUID());
 
     @Test
     void list_showsAccounts() throws Exception {
@@ -125,7 +128,7 @@ class UserAccountControllerTest {
 
     @Test
     void changeLinks_savesAndRedirects() throws Exception {
-        UUID customerId = UUID.randomUUID();
+        CustomerId customerId = new CustomerId(UUID.randomUUID());
         when(userAccountService.changeLinks(accountId, customerId, null)).thenReturn(
                 new UserAccountDto(accountId, "anna", true, roleId, "Customer", customerId, null));
 
@@ -140,7 +143,7 @@ class UserAccountControllerTest {
 
     @Test
     void changeLinks_alreadyLinked_redirectsWithError() throws Exception {
-        UUID customerId = UUID.randomUUID();
+        CustomerId customerId = new CustomerId(UUID.randomUUID());
         when(userAccountService.changeLinks(accountId, customerId, null))
                 .thenThrow(new AccountAlreadyLinkedException("This customer is already linked to another account"));
 

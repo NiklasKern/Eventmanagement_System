@@ -44,22 +44,20 @@ public class RoleAndUserAccountRepositoryIntegrationTest {
     }
 
     private Role saveRole(String name, Permissions... permissions) {
-        return roleRepository.save(Role.builder()
-                .name(name)
-                .description("test role")
-                .permissions(permissions.length == 0
+        return roleRepository.save(Role.create()
+                .setName(name)
+                .setDescription("test role")
+                .setPermissions(permissions.length == 0
                         ? EnumSet.noneOf(Permissions.class)
-                        : EnumSet.of(permissions[0], permissions))
-                .build());
+                        : EnumSet.of(permissions[0], permissions)));
     }
 
     private UserAccount newAccount(String username, Role role) {
-        return UserAccount.builder()
-                .username(username)
-                .passwordHash("hash")
-                .enabled(true)
-                .role(role)
-                .build();
+        return UserAccount.create()
+                .setUsername(username)
+                .setPasswordHash("hash")
+                .setEnabled(true)
+                .setRole(role);
     }
 
     @Test
@@ -137,18 +135,16 @@ public class RoleAndUserAccountRepositoryIntegrationTest {
 
     @Test
     void account_isLinkedToItsCustomerProfile() {
-        Customer customer = customerRepository.save(Customer.builder()
-                .contactInfo(new ContactInfo("Anna", "Street 1", "anna@test.at"))
-                .customerType(CustomerType.PERSON)
-                .build());
+        Customer customer = customerRepository.save(Customer.create()
+                .setContactInfo(new ContactInfo("Anna", "Street 1", "anna@test.at"))
+                .setCustomerType(CustomerType.PERSON));
         UserAccount account = newAccount("anna", saveRole("Tester"));
-        UserAccount withCustomer = UserAccount.builder()
-                .username(account.getUsername())
-                .passwordHash(account.getPasswordHash())
-                .enabled(true)
-                .role(account.getRole())
-                .customer(customer)
-                .build();
+        UserAccount withCustomer = UserAccount.create()
+                .setUsername(account.getUsername())
+                .setPasswordHash(account.getPasswordHash())
+                .setEnabled(true)
+                .setRole(account.getRole())
+                .setCustomer(customer);
         userAccountRepository.save(withCustomer);
         flushAndClear();
 

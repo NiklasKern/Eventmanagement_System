@@ -6,6 +6,10 @@ import at.fhv.eventmangement.application.mappers.UserAccountMapper;
 import at.fhv.eventmangement.application.services.PasswordHasher;
 import at.fhv.eventmangement.application.services.SessionInvalidator;
 import at.fhv.eventmangement.application.services.SessionPermissionUpdater;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.IDs.UserAccountId;
 import at.fhv.eventmangement.domain.exceptions.AccountAlreadyLinkedException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.UserAccountAlreadyExistsException;
@@ -51,14 +55,14 @@ class UserAccountServiceImplTest {
     private UserAccountServiceImpl service;
 
     private static Role role(String name) {
-        return Role.builder().id(UUID.randomUUID()).name(name).build();
+        return Role.create().setId(new RoleId(UUID.randomUUID())).setName(name);
     }
 
     private static UserAccount account(Role role) {
-        return UserAccount.builder().id(UUID.randomUUID()).username("someone").enabled(true).role(role).build();
+        return UserAccount.create().setId(new UserAccountId(UUID.randomUUID())).setUsername("someone").setEnabled(true).setRole(role);
     }
 
-    private static UserAccountForm form(String username, UUID roleId) {
+    private static UserAccountForm form(String username, RoleId roleId) {
         return UserAccountForm.builder()
                 .username(username).password("Secret#2026").confirmPassword("Secret#2026").roleId(roleId).build();
     }
@@ -84,7 +88,7 @@ class UserAccountServiceImplTest {
     void createAccount_rejectsTakenUsername() {
         when(userAccountRepository.existsByUsernameIgnoreCase("anna")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.createAccount(form("Anna", UUID.randomUUID())))
+        assertThatThrownBy(() -> service.createAccount(form("Anna", new RoleId(UUID.randomUUID()))))
                 .isInstanceOf(UserAccountAlreadyExistsException.class);
         verify(userAccountRepository, never()).save(any());
     }
@@ -92,7 +96,7 @@ class UserAccountServiceImplTest {
     @Test
     void createAccount_rejectsCustomerThatIsAlreadyLinked() {
         Role customerRole = role(Role.CUSTOMER);
-        Customer linkedCustomer = Customer.builder().id(UUID.randomUUID()).build();
+        Customer linkedCustomer = Customer.create().setId(new CustomerId(UUID.randomUUID()));
         when(roleRepository.findById(customerRole.getId())).thenReturn(Optional.of(customerRole));
         when(customerRepository.findById(linkedCustomer.getId())).thenReturn(Optional.of(linkedCustomer));
         when(userAccountRepository.existsByCustomerId(linkedCustomer.getId())).thenReturn(true);
@@ -109,7 +113,7 @@ class UserAccountServiceImplTest {
     @Test
     void createAccount_rejectsOrganizerThatIsAlreadyLinked() {
         Role providerRole = role(Role.EVENT_PROVIDER);
-        EventOrganizer linkedOrganizer = EventOrganizer.builder().id(UUID.randomUUID()).build();
+        EventOrganizer linkedOrganizer = EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID()));
         when(roleRepository.findById(providerRole.getId())).thenReturn(Optional.of(providerRole));
         when(eventOrganizerRepository.findById(linkedOrganizer.getId())).thenReturn(Optional.of(linkedOrganizer));
         when(userAccountRepository.existsByOrganizerId(linkedOrganizer.getId())).thenReturn(true);
@@ -176,8 +180,8 @@ class UserAccountServiceImplTest {
     @Test
     void changeRole_updatesPermissionsWithoutLogout() throws Exception {
         UserAccount anna = account(role(Role.CUSTOMER));
-        Role provider = Role.builder().id(UUID.randomUUID()).name(Role.EVENT_PROVIDER)
-                .permissions(EnumSet.of(Permissions.EVENT_VIEW, Permissions.EVENT_CREATE)).build();
+        Role provider = Role.create().setId(new RoleId(UUID.randomUUID())).setName(Role.EVENT_PROVIDER)
+                .setPermissions(EnumSet.of(Permissions.EVENT_VIEW, Permissions.EVENT_CREATE));
         when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
         when(roleRepository.findById(provider.getId())).thenReturn(Optional.of(provider));
         when(userAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -209,7 +213,7 @@ class UserAccountServiceImplTest {
     @Test
     void changeLinks_linksAFreeCustomer() throws Exception {
         UserAccount anna = account(role(Role.CUSTOMER));
-        Customer customer = Customer.builder().id(UUID.randomUUID()).build();
+        Customer customer = Customer.create().setId(new CustomerId(UUID.randomUUID()));
         when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
         when(customerRepository.findById(customer.getId())).thenReturn(Optional.of(customer));
         when(userAccountRepository.existsByCustomerId(customer.getId())).thenReturn(false);
@@ -223,9 +227,9 @@ class UserAccountServiceImplTest {
 
     @Test
     void changeLinks_keepingTheOwnCustomer_isAllowed() throws Exception {
-        Customer customer = Customer.builder().id(UUID.randomUUID()).build();
-        UserAccount anna = UserAccount.builder().id(UUID.randomUUID()).username("anna")
-                .role(role(Role.CUSTOMER)).customer(customer).build();
+        Customer customer = Customer.create().setId(new CustomerId(UUID.randomUUID()));
+        UserAccount anna = UserAccount.create().setId(new UserAccountId(UUID.randomUUID())).setUsername("anna")
+                .setRole(role(Role.CUSTOMER)).setCustomer(customer);
         when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
         when(customerRepository.findById(customer.getId())).thenReturn(Optional.of(customer));
 
@@ -239,7 +243,7 @@ class UserAccountServiceImplTest {
     @Test
     void changeLinks_rejectsCustomerOfAnotherAccount() {
         UserAccount anna = account(role(Role.CUSTOMER));
-        Customer taken = Customer.builder().id(UUID.randomUUID()).build();
+        Customer taken = Customer.create().setId(new CustomerId(UUID.randomUUID()));
         when(userAccountRepository.findById(anna.getId())).thenReturn(Optional.of(anna));
         when(customerRepository.findById(taken.getId())).thenReturn(Optional.of(taken));
         when(userAccountRepository.existsByCustomerId(taken.getId())).thenReturn(true);
@@ -251,10 +255,9 @@ class UserAccountServiceImplTest {
 
     @Test
     void changeLinks_nullRemovesTheLinks() throws Exception {
-        UserAccount provider = UserAccount.builder().id(UUID.randomUUID()).username("provider")
-                .role(role(Role.EVENT_PROVIDER))
-                .organizer(EventOrganizer.builder().id(UUID.randomUUID()).build())
-                .build();
+        UserAccount provider = UserAccount.create().setId(new UserAccountId(UUID.randomUUID())).setUsername("provider")
+                .setRole(role(Role.EVENT_PROVIDER))
+                .setOrganizer(EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID())));
         when(userAccountRepository.findById(provider.getId())).thenReturn(Optional.of(provider));
 
         service.changeLinks(provider.getId(), null, null);
