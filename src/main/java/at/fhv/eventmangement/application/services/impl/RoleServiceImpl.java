@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.EnumSet;
+
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -65,12 +65,7 @@ public class RoleServiceImpl implements RoleService {
             throw new RoleAlreadyExistsException();
         }
 
-        Role role = Role.builder()
-                .name(name)
-                .description(blankToNull(form.getDescription()))
-                .permissions(toEnumSet(form.getPermissions()))
-                .builtIn(false)
-                .build();
+        Role role = Role.createCustom(name, form.getDescription(), form.getPermissions());
 
         return roleMapper.toDto(roleRepository.save(role));
     }
@@ -81,14 +76,14 @@ public class RoleServiceImpl implements RoleService {
         Role role = findRole(id);
         String name = form.getName().trim();
 
-        if (!role.getName().equalsIgnoreCase(name) && roleRepository.existsByNameIgnoreCase(name)) {
+        if (!role.hasName(name) && roleRepository.existsByNameIgnoreCase(name)) {
             throw new RoleAlreadyExistsException();
         }
 
         Set<Permissions> permissionsBefore = role.getPermissions() == null ? Set.of() : Set.copyOf(role.getPermissions());
 
-        role.changeDetails(name, blankToNull(form.getDescription()));
-        role.changePermissions(toEnumSet(form.getPermissions()));
+        role.changeDetails(name, form.getDescription());
+        role.changePermissions(form.getPermissions());
         Role saved = roleRepository.save(role);
 
         // everyone with this role gets the new permissions on their next request
@@ -105,26 +100,13 @@ public class RoleServiceImpl implements RoleService {
     @Transactional(rollbackFor = Exception.class)
     public void deleteRole(UUID id) throws ProtectedRoleException, RoleNotFoundException, RoleInUseException {
         Role role = findRole(id);
-        if (role.isBuiltIn()) {
-            throw new ProtectedRoleException("built-in roles cant be deleted");
-        }
-        if (userAccountRepository.countByRoleId(id) > 0) {
-            throw new RoleInUseException();
-        }
+        role.ensureDeletable();
+        role.ensureNotInUse(userAccountRepository.countByRoleId(id));
         roleRepository.deleteById(id);
     }
 
     private Role findRole(UUID id) throws RoleNotFoundException {
-        return roleRepository.findById(id).orElseThrow(RoleNotFoundException::new);
-    }
-
-    private static Set<Permissions> toEnumSet(Set<Permissions> permissions) {
-        return permissions == null || permissions.isEmpty()
-                ? EnumSet.noneOf(Permissions.class)
-                : EnumSet.copyOf(permissions);
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+        return roleRepository.findById(id)
+                .orElseThrow(RoleNotFoundException::new);
     }
 }
