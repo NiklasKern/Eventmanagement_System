@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+
 import at.fhv.eventmangement.domain.model.EventOrganizer;
 import at.fhv.eventmangement.domain.repositories.EventOrganizerRepository;
 import at.fhv.eventmangement.infrastructure.mappers.EventOrganizerEntityMapper;
@@ -8,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 @Transactional(readOnly = true)
@@ -45,7 +46,7 @@ public class EventOrganizerRepositoryAdapter implements EventOrganizerRepository
     }
 
     @Override
-    public Optional<EventOrganizer> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+    public Optional<EventOrganizer> findById(EventOrganizerId id) {
+        return jpa.findById(id.id()).map(mapper::toDomain);
     }
 }

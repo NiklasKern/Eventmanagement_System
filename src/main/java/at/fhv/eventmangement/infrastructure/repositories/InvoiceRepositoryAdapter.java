@@ -1,5 +1,9 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
+
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+
 import at.fhv.eventmangement.domain.model.Invoice;
 import at.fhv.eventmangement.domain.repositories.InvoiceRepository;
 import at.fhv.eventmangement.infrastructure.mappers.InvoiceEntityMapper;
@@ -7,7 +11,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 @Transactional(readOnly = true)
@@ -28,12 +31,12 @@ public class InvoiceRepositoryAdapter implements InvoiceRepository {
     }
 
     @Override
-    public Optional<Invoice> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+    public Optional<Invoice> findById(InvoiceId id) {
+        return jpa.findById(id.id()).map(mapper::toDomain);
     }
 
     @Override
-    public Optional<Invoice> findByBookingId(UUID bookingId) {
-        return jpa.findByBookingId(bookingId).map(mapper::toDomain);
+    public Optional<Invoice> findByBookingId(EventBookingId bookingId) {
+        return jpa.findByBookingId(bookingId.id()).map(mapper::toDomain);
     }
 }
