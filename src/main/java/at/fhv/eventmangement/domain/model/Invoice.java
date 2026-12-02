@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.domain.model;
 
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;
 
 import java.math.BigDecimal;
@@ -11,8 +13,8 @@ import java.util.function.Function;
 public class Invoice {
     public static final BigDecimal ADVANCE_PAYMENT_RATE = new BigDecimal("0.30");
 
-    private UUID id;
-    private UUID bookingId;
+    private InvoiceId id;
+    private EventBookingId bookingId;
     private LocalDateTime invoiceDate;
     private ContactInfo contactInfo;
     private InvoiceStatus invoiceStatus;
@@ -22,10 +24,15 @@ public class Invoice {
     private LocalDateTime updated;
     private List<InvoiceItem> items = new ArrayList<>();
 
+    public static Invoice create(){
+        return new Invoice();
+    }
+
     public Invoice() {
     }
 
-    public Invoice(UUID id, UUID bookingId, LocalDateTime invoiceDate, ContactInfo contactInfo, InvoiceStatus invoiceStatus, PaymentMethod paymentMethod, BigDecimal advancePayment, LocalDateTime created, LocalDateTime updated) {
+    public Invoice(LocalDateTime updated, InvoiceId id, EventBookingId bookingId, LocalDateTime invoiceDate, ContactInfo contactInfo, InvoiceStatus invoiceStatus, PaymentMethod paymentMethod, BigDecimal advancePayment, LocalDateTime created, List<InvoiceItem> items) {
+        this.updated = updated;
         this.id = id;
         this.bookingId = bookingId;
         this.invoiceDate = invoiceDate;
@@ -34,7 +41,7 @@ public class Invoice {
         this.paymentMethod = paymentMethod;
         this.advancePayment = advancePayment;
         this.created = created;
-        this.updated = updated;
+        this.items = items;
     }
 
     public static Invoice createInterim(PaymentMethod paymentMethod, List<InvoiceItem> items) {
@@ -112,20 +119,20 @@ public class Invoice {
         return this;
     }
 
-    public UUID getId() {
+    public InvoiceId getId() {
         return id;
     }
 
-    public Invoice setId(UUID id) {
+    public Invoice setId(InvoiceId id) {
         this.id = id;
         return this;
     }
 
-    public UUID getBookingId() {
+    public EventBookingId getBookingId() {
         return bookingId;
     }
 
-    public Invoice setBookingId(UUID bookingId) {
+    public Invoice setBookingId(EventBookingId bookingId) {
         this.bookingId = bookingId;
         return this;
     }

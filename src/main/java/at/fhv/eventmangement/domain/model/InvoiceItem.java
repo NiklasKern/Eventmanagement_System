@@ -1,19 +1,21 @@
 package at.fhv.eventmangement.domain.model;
 
+import at.fhv.eventmangement.domain.IDs.InvoiceItemId;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
-import java.util.UUID;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 
 public class InvoiceItem {
     public static final int STANDARD_VAT_RATE = 20;
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm");
 
-    private UUID id;
-    private UUID invoiceId;
+    private InvoiceItemId id;
+    private InvoiceId invoiceId;
     private String description;
     private Integer quantity;
     private BigDecimal unitPrice;
@@ -21,16 +23,20 @@ public class InvoiceItem {
     private LocalDateTime created;
     private LocalDateTime updated;
 
+    public InvoiceItem create(){
+        return new InvoiceItem();
+    }
+
     public InvoiceItem() {
     }
 
-    public InvoiceItem(UUID id, UUID invoiceId, String description, Integer quantity, BigDecimal unitPrice, Integer vatRate, LocalDateTime created, LocalDateTime updated) {
+    public InvoiceItem(Integer vatRate, InvoiceItemId id, InvoiceId invoiceId, String description, Integer quantity, BigDecimal unitPrice, LocalDateTime created, LocalDateTime updated) {
+        this.vatRate = vatRate;
         this.id = id;
         this.invoiceId = invoiceId;
         this.description = description;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
-        this.vatRate = vatRate;
         this.created = created;
         this.updated = updated;
     }
@@ -53,20 +59,20 @@ public class InvoiceItem {
                 .setVatRate(STANDARD_VAT_RATE);
     }
 
-    public UUID getId() {
+    public InvoiceItemId getId() {
         return id;
     }
 
-    public InvoiceItem setId(UUID id) {
+    public InvoiceItem setId(InvoiceItemId id) {
         this.id = id;
         return this;
     }
 
-    public UUID getInvoiceId() {
+    public InvoiceId getInvoiceId() {
         return invoiceId;
     }
 
-    public InvoiceItem setInvoiceId(UUID invoiceId) {
+    public InvoiceItem setInvoiceId(InvoiceId invoiceId) {
         this.invoiceId = invoiceId;
         return this;
     }
