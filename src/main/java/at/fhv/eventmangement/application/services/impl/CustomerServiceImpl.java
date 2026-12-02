@@ -6,7 +6,6 @@ import at.fhv.eventmangement.application.mappers.CustomerMapper;
 import at.fhv.eventmangement.application.services.CustomerService;
 import at.fhv.eventmangement.domain.exceptions.CustomerAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
-import at.fhv.eventmangement.domain.model.ContactInfo;
 import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.model.UserAccount;
 import at.fhv.eventmangement.domain.repositories.CustomerRepository;
@@ -35,24 +34,21 @@ public class CustomerServiceImpl implements CustomerService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void addCustomer(CustomerForm form) throws CustomerAlreadyExistsException {
-
         String name = form.getName().trim();
 
         if (customerRepository.existsByContactInfoNameIgnoreCase(name)) {
             throw new CustomerAlreadyExistsException();
         }
 
-        customerRepository.save(Customer.builder()
-                .contactInfo(ContactInfo.builder()
-                        .name(name)
-                        .address(form.getAddress().trim())
-                        .email(form.getEmail().trim())
-                        .build()
-                )
-                .phone(form.getPhone())
-                .customerType(form.getCustomerType())
-                .build()
+        Customer customer = Customer.create(
+                name,
+                form.getAddress(),
+                form.getEmail(),
+                form.getPhone(),
+                form.getCustomerType()
         );
+
+        customerRepository.save(customer);
     }
 
     // Customer linked to the account of the logged-in user
@@ -60,10 +56,7 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerDto getCurrentCustomer(String username) throws CustomerNotFoundException {
         UserAccount account = userAccountRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("No account for logged-in user " + username));
-        if (account.getCustomer() == null) {
-            throw new CustomerNotFoundException("Your account is not linked to a customer");
-        }
-        return customerMapper.toDto(account.getCustomer());
+        return customerMapper.toDto(account.requireCustomer());
     }
 
     @Override
