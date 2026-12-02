@@ -3,6 +3,7 @@ package at.fhv.eventmangement.domain.model;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.SuperBuilder;
+import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
 
 import java.util.Objects;
 
@@ -43,6 +44,20 @@ public class UserAccount extends BaseModel {
                 && organizer != null
                 && event.getEventOrganizer() != null
                 && organizer.getId().equals(event.getEventOrganizer().getId());
+    }
+
+    //Ensures this account is allowed to edit the given event.
+
+    public void ensureCanEdit(Event event) throws NotEventOwnerException {
+        if (!canEdit(event)) {
+            throw new NotEventOwnerException();
+        }
+    }
+
+    // Checks whether this account can create events (either linked to an organizer or permitted to edit all events).
+
+    public boolean canCreateEvents() {
+        return this.organizer != null || hasPermission(Permissions.EDIT_ALL_EVENTS);
     }
 
     public void enable() {

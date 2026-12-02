@@ -34,6 +34,40 @@ public class Event extends BaseModel{
         this.eventStatus = EventStatus.CANCELLED;
     }
 
+    /**
+     * Creates a new active event with its initial details.
+     */
+    public static Event create(
+            String name,
+            String description,
+            String location,
+            BigDecimal price,
+            int minParticipants,
+            int maxParticipants,
+            EventCategory category,
+            EventOrganizer organizer) {
+        return Event.builder()
+                .name(name)
+                .description(description != null ? description : "")
+                .location(location)
+                .price(price)
+                .minParticipants(minParticipants)
+                .maxParticipants(maxParticipants)
+                .eventStatus(EventStatus.ACTIVE)
+                .eventCategory(category)
+                .eventOrganizer(organizer)
+                .build();
+    }
+
+    /**
+     * Creates and adds a new scheduled date to this event.
+     */
+    public EventDate addDate(LocalDateTime startTime, LocalDateTime endTime) {
+        EventDate eventDate = createDate(startTime, endTime);
+        this.eventDates.add(eventDate);
+        return eventDate;
+    }
+
     public boolean isCancelled() {
         return this.eventStatus == EventStatus.CANCELLED;
     }

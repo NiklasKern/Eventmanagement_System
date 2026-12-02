@@ -18,7 +18,6 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Validated
@@ -110,28 +109,21 @@ public class EventServiceImpl implements EventService {
 
         EventOrganizer organizer = organizerFor(account(username), eventForm.getEventOrganizerId());
 
-        //Create new event to prevent unexpected input
-        Event event = Event.builder()
-                .name(eventForm.getName())
-                .description(Optional.ofNullable(eventForm.getDescription()).orElse(""))
-                .location(eventForm.getLocation())
-                .price(eventForm.getPrice())
-                .minParticipants(eventForm.getMinParticipants())
-                .maxParticipants(eventForm.getMaxParticipants())
-                .eventStatus(EventStatus.ACTIVE)
-                .eventCategory(category)
-                .eventOrganizer(organizer)
-                .build();
+        Event event = Event.create(
+                eventForm.getName(),
+                eventForm.getDescription(),
+                eventForm.getLocation(),
+                eventForm.getPrice(),
+                eventForm.getMinParticipants(),
+                eventForm.getMaxParticipants(),
+                category,
+                organizer
+        );
 
         for (EventDateForm eventDateForm : eventForm.getEventDates()) {
-            event.getEventDates().add(EventDate.builder()
-                    .event(event)
-                    .startTime(eventDateForm.getStartTime())
-                    .endTime(eventDateForm.getEndTime())
-                    .build());
+            event.addDate(eventDateForm.getStartTime(), eventDateForm.getEndTime());
         }
 
-        // Save event to db and return saved eventdto
         return eventMapper.toDto(eventRepository.save(event));
     }
 
@@ -175,11 +167,12 @@ public class EventServiceImpl implements EventService {
         return List.of();
     }
 
+
     // Creating needs an organizer: the own linked one, or EDIT_ALL_EVENTS to choose one in the form
     @Override
     public boolean canCreateEvents(String username) {
         return userAccountRepository.findByUsername(username)
-                .map(account -> account.getOrganizer() != null || account.hasPermission(Permissions.EDIT_ALL_EVENTS))
+                .map(UserAccount::canCreateEvents)
                 .orElse(false);
     }
 
@@ -216,15 +209,13 @@ public class EventServiceImpl implements EventService {
                 .orElseThrow(() -> new IllegalStateException("No account for logged-in user " + username));
     }
 
+
     // Loads the event and checks that the user may change it
     private Event editableEvent(UUID id, String username) throws EventNotFoundException, NotEventOwnerException {
         Event event = eventRepository.findById(id).orElseThrow(EventNotFoundException::new);
-        if (!account(username).canEdit(event)) {
-            throw new NotEventOwnerException();
-        }
+        account(username).ensureCanEdit(event);
         return event;
     }
-
     // Providers always create for their own organizer.
     // Users with EDIT_ALL_EVENTS (Event Management, Admin) may choose one in the form.
     private EventOrganizer organizerFor(UserAccount account, UUID chosenOrganizerId) throws EventOrganizerNotFoundException {
