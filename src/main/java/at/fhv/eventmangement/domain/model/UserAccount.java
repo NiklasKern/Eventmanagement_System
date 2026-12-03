@@ -6,6 +6,7 @@ import lombok.experimental.SuperBuilder;
 import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
+import at.fhv.eventmangement.domain.exceptions.EventOrganizerNotFoundException;
 
 import java.util.Locale;
 import java.util.UUID;
@@ -130,5 +131,33 @@ public class UserAccount extends BaseModel {
 
     public void disable() {
         this.enabled = false;
+    }
+
+    private static final String NOT_LINKED_TO_ORGANIZER_MESSAGE =
+            "Your account is not linked to an event organizer yet. Please contact an administrator.";
+
+    // Checks whether this account may view and edit events across all organizers.
+
+    public boolean canEditAllEvents() {
+        return hasPermission(Permissions.EDIT_ALL_EVENTS);
+    }
+
+    // Resolves which organizer applies when this account creates a new event.
+     //Accounts with EDIT_ALL_EVENTS may choose any organizer; others always use their linked organizer.
+
+    public EventOrganizer resolveOrganizerForEvent(EventOrganizer chosenOrganizer)
+            throws EventOrganizerNotFoundException {
+        boolean mayChoose = canEditAllEvents();
+
+        if (chosenOrganizer != null && mayChoose) {
+            return chosenOrganizer;
+        }
+        if (this.organizer != null) {
+            return this.organizer;
+        }
+        if (mayChoose) {
+            throw new EventOrganizerNotFoundException("Please choose an organizer");
+        }
+        throw new EventOrganizerNotFoundException(NOT_LINKED_TO_ORGANIZER_MESSAGE);
     }
 }
