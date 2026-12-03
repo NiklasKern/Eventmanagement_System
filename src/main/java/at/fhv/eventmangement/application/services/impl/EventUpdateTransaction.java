@@ -49,7 +49,7 @@ class EventUpdateTransaction {
         Event event = eventRepository.findById(id).orElseThrow(EventNotFoundException::new);
 
         String name = form.getName().trim();
-        if (!event.getName().equalsIgnoreCase(name) && eventRepository.existsByName(name)) {
+        if (!event.hasName(name) && eventRepository.existsByName(name)) {
             throw new EventAlreadyExistsException();
         }
 
@@ -65,37 +65,29 @@ class EventUpdateTransaction {
             if (date != null) {
                 // Bookings are counted per date, so every kept date must still fit its booked places
                 int booked = eventBookingRepository.sumBookedPlaces(date.getId());
-                if (form.getMaxParticipants() < booked) {
-                    throw new MaxParticipantsBelowBookedPlacesException(booked);
-                }
-                date.setStartTime(dateForm.getStartTime());
-                date.setEndTime(dateForm.getEndTime());
+                date.ensureFitsMaxParticipants(form.getMaxParticipants(), booked);
+                date.reschedule(dateForm.getStartTime(), dateForm.getEndTime());
                 updatedDates.add(date);
             } else {
-                updatedDates.add(EventDate.builder()
-                        .event(event)
-                        .startTime(dateForm.getStartTime())
-                        .endTime(dateForm.getEndTime())
-                        .build());
+                updatedDates.add(event.createDate(dateForm.getStartTime(), dateForm.getEndTime()));
             }
         }
 
         // Dates left in "existing" were removed in the form
         for (EventDate removed : existing.values()) {
-            if (eventBookingRepository.hasActiveBookings(removed.getId())) {
-                throw new EventDateHasBookingsException();
-            }
+            removed.ensureRemovable(eventBookingRepository.hasActiveBookings(removed.getId()));
         }
 
-        event.setName(name);
-        event.setDescription(Optional.ofNullable(form.getDescription()).orElse(""));
-        event.setLocation(form.getLocation());
-        event.setPrice(form.getPrice());
-        event.setMinParticipants(form.getMinParticipants());
-        event.setMaxParticipants(form.getMaxParticipants());
-        event.setEventCategory(category);
-        event.getEventDates().clear();
-        event.getEventDates().addAll(updatedDates);
+        event.updateDetails(
+                name,
+                form.getDescription(),
+                form.getLocation(),
+                form.getPrice(),
+                form.getMinParticipants(),
+                form.getMaxParticipants(),
+                category,
+                updatedDates
+        );
 
         Event saved = eventRepository.save(event);
 

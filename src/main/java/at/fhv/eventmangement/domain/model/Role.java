@@ -1,6 +1,7 @@
 package at.fhv.eventmangement.domain.model;
 
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
+import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -49,20 +50,77 @@ public class Role extends BaseModel {
         return ADMIN.equals(name);
     }
 
+
+    //Ensures no user accounts are currently assigned to this role before deleting it
+    public void ensureNotInUse(long assignedAccountCount) throws RoleInUseException {
+        if (assignedAccountCount > 0) {
+            throw new RoleInUseException();
+        }
+    }
+
+    private static Set<Permissions> toEnumSet(Set<Permissions> permissions) {
+        return permissions == null || permissions.isEmpty()
+                ? EnumSet.noneOf(Permissions.class)
+                : EnumSet.copyOf(permissions);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+    //Replaces the role's permissions while ensuring the Admin role keeps its mandatory permissions
     public void changePermissions(Set<Permissions> newPermissions) throws ProtectedRoleException {
-        if (isAdmin() && !newPermissions.containsAll(ADMIN_MUST_KEEP)) {
+        Set<Permissions> normalized = toEnumSet(newPermissions);
+        if (isAdmin() && !normalized.containsAll(ADMIN_MUST_KEEP)) {
             throw new ProtectedRoleException("the Admin role must keep the permissions to manage roles and users");
         }
-        permissions = newPermissions.isEmpty()
-                ? EnumSet.noneOf(Permissions.class)
-                : EnumSet.copyOf(newPermissions);
+        permissions = normalized;
     }
 
     public void changeDetails(String newName, String newDescription) throws ProtectedRoleException {
-        if (builtIn && !name.equals(newName)) {
+        String trimmedName = newName != null ? newName.trim() : null;
+        if (builtIn && !name.equals(trimmedName)) {
             throw new ProtectedRoleException("built-in roles cannot be changed");
         }
-        name = newName;
-        description = newDescription;
+        name = trimmedName;
+        description = blankToNull(newDescription);
     }
+
+    //Ensures this role is not a built-in role before deleting it
+    public void ensureDeletable() throws ProtectedRoleException {
+        if (this.builtIn) {
+            throw new ProtectedRoleException("built-in roles cant be deleted");
+        }
+    }
+
+    //Creates a new custom (non-built-in) role with normalized details and permissions
+    public static Role createCustom(String name, String description, Set<Permissions> permissions) {
+        return Role.builder()
+                .name(name != null ? name.trim() : null)
+                .description(blankToNull(description))
+                .permissions(toEnumSet(permissions))
+                .builtIn(false)
+                .build();
+    }
+    /**
+     * Checks whether this role already has the given name (case-insensitive).
+     */
+    public boolean hasName(String otherName) {
+        return this.name != null && this.name.equalsIgnoreCase(otherName);
+    }
+
+    /**
+     * Creates a new built-in role with its initial default permissions.
+     */
+    public static Role createBuiltIn(String name, Set<Permissions> permissions) {
+        return Role.builder()
+                .name(name != null ? name.trim() : null)
+                .description("Built-in role")
+                .permissions(toEnumSet(permissions))
+                .builtIn(true)
+                .build();
+    }
+
+
+
+
 }
