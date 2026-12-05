@@ -14,6 +14,16 @@ public class EventOrganizer {
         return new EventOrganizer();
     }
 
+    // Creates a new event organizer with trimmed contact information.
+
+    public static EventOrganizer create(String name, String address, String email) {
+        return EventOrganizer.create()
+                .setContactInfo(ContactInfo.create()
+                        .setName(name != null ? name.trim() : null)
+                        .setAddress(address != null ? address.trim() : null)
+                        .setEmail(email != null ? email.trim() : null));
+    }
+
     public EventOrganizer(){
     }
 

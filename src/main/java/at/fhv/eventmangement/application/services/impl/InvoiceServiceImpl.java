@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventDateId;
 import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.IDs.EventBookingId;
@@ -55,21 +56,14 @@ public class InvoiceServiceImpl implements InvoiceService {
         Event event = eventRepository.findById(eventId).orElseThrow(EventNotFoundException::new);
         Customer customer = currentCustomer(username);
 
-        int places = form.getEventBookingType() == EventBookingType.GROUP
-                && form.getPlaces() != null && form.getPlaces() > 0 ? form.getPlaces() : 1;
-
-        EventDate date = event.getEventDates().stream()
-                .filter(d -> d.getId() != null && d.getId().id().equals(form.getEventDateId()))
-                .findFirst()
-                .orElseGet(() -> EventDate.create());
-        date.setEvent(event);
-
-        EventBooking booking = EventBooking.create()
-                .setCustomer(customer)
-                .setEventDate(date)
-                .setEventBookingType(form.getEventBookingType())
-                .setPlaces(places)
-                .setPaymentMethod(form.getPaymentMethod());
+        EventBooking booking = EventBooking.createPreview(
+                event,
+                new EventDateId(form.getEventDateId()),
+                customer,
+                form.getEventBookingType(),
+                form.getPlaces(),
+                form.getPaymentMethod()
+        );
 
         return invoiceMapper.toDto(Invoice.createInterimFor(booking));
     }
@@ -134,11 +128,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     private Customer currentCustomer(String username) throws CustomerNotFoundException {
-        UserAccount account = account(username);
-        if (account.getCustomer() == null) {
-            throw new CustomerNotFoundException("Your account is not linked to a customer");
-        }
-        return account.getCustomer();
+        return account(username).requireCustomer();
     }
 
     private record OwnInvoice(Invoice invoice, EventBooking booking) {
@@ -151,7 +141,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             throw new InvoiceNotFoundException();
         }
         EventBooking booking = eventBookingRepository.findById(invoice.getBookingId())
-                .filter(b -> b.getCustomer() != null && customer.getId().equals(b.getCustomer().getId()))
+                .filter(b -> b.belongsTo(customer.getId()))
                 .orElseThrow(InvoiceNotFoundException::new);
         return new OwnInvoice(invoice, booking);
     }

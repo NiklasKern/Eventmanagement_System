@@ -14,6 +14,13 @@ public class EventCategory {
         return new EventCategory();
     }
 
+    //Creates a new event category with a trimmed name.
+
+    public static EventCategory create(String categoryName) {
+        return EventCategory.create()
+                .setCategoryName(categoryName != null ? categoryName.trim() : null);
+    }
+
     public EventCategory(){
     }
 

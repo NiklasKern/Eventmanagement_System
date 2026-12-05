@@ -55,17 +55,12 @@ public class SecuritySetupServiceImpl implements SecuritySetupService {
         this.userAccountService = userAccountService;
     }
 
-    // Only creates roles that are missing, existing roles are left untouched on purpose. (See comment on BUILT_IN_ROLES)
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void ensureBuiltInRoles() {
         BUILT_IN_ROLES.forEach((name, permissions) -> {
             if (!roleRepository.existsByNameIgnoreCase(name)) {
-                roleRepository.save(Role.create()
-                        .setName(name)
-                        .setDescription("Built-in role")
-                        .setPermissions(EnumSet.copyOf(permissions))
-                        .setBuiltIn(true));
+                roleRepository.save(Role.createBuiltIn(name, permissions));
                 log.info("Created built-in for '{}'", name);
             }
         });

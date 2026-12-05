@@ -21,15 +21,13 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 @Validated
 @Service
 @Transactional(readOnly = true)
 public class EventServiceImpl implements EventService {
 
-    private static final String NOT_LINKED_MESSAGE =
-            "Your account is not linked to an event organizer yet. Please contact an administrator.";
+
 
     private final EventRepository eventRepository;
     private final EventCategoryRepository eventCategoryRepository;
@@ -112,26 +110,21 @@ public class EventServiceImpl implements EventService {
 
         EventOrganizer organizer = organizerFor(account(username), eventForm.getEventOrganizerId() == null ? null : new EventOrganizerId(eventForm.getEventOrganizerId()));
 
-        //Create new event to prevent unexpected input
-        Event event = Event.create()
-                .setName(eventForm.getName())
-                .setDescription(Optional.ofNullable(eventForm.getDescription()).orElse(""))
-                .setLocation(eventForm.getLocation())
-                .setPrice(eventForm.getPrice())
-                .setMinParticipants(eventForm.getMinParticipants())
-                .setMaxParticipants(eventForm.getMaxParticipants())
-                .setEventStatus(EventStatus.ACTIVE)
-                .setEventCategory(category)
-                .setEventOrganizer(organizer);
+        Event event = Event.create(
+                eventForm.getName(),
+                eventForm.getDescription(),
+                eventForm.getLocation(),
+                eventForm.getPrice(),
+                eventForm.getMinParticipants(),
+                eventForm.getMaxParticipants(),
+                category,
+                organizer
+        );
 
         for (EventDateForm eventDateForm : eventForm.getEventDates()) {
-            event.getEventDates().add(EventDate.create()
-                    .setEvent(event)
-                    .setStartTime(eventDateForm.getStartTime())
-                    .setEndTime(eventDateForm.getEndTime()));
+            event.addDate(eventDateForm.getStartTime(), eventDateForm.getEndTime());
         }
 
-        // Save event to db and return saved eventdto
         return eventMapper.toDto(eventRepository.save(event));
     }
 
@@ -165,21 +158,22 @@ public class EventServiceImpl implements EventService {
     @Override
     public List<EventDto> getManagedEvents(String username) {
         UserAccount account = account(username);
-        if (account.hasPermission(Permissions.EDIT_ALL_EVENTS)) {
+        if (account.canEditAllEvents()) {
             return getAllEvents();
         }
         if (account.getOrganizer() != null) {
-            return eventRepository.findByEventOrganizerId(account.getOrganizer()
-                    .getId()).stream().map(eventMapper::toDto).toList();
+            return eventRepository.findByEventOrganizerId(account.getOrganizer().getId())
+                    .stream().map(eventMapper::toDto).toList();
         }
         return List.of();
     }
+
 
     // Creating needs an organizer: the own linked one, or EDIT_ALL_EVENTS to choose one in the form
     @Override
     public boolean canCreateEvents(String username) {
         return userAccountRepository.findByUsername(username)
-                .map(account -> account.getOrganizer() != null || account.hasPermission(Permissions.EDIT_ALL_EVENTS))
+                .map(UserAccount::canCreateEvents)
                 .orElse(false);
     }
 
@@ -216,32 +210,23 @@ public class EventServiceImpl implements EventService {
                 .orElseThrow(() -> new IllegalStateException("No account for logged-in user " + username));
     }
 
+
     // Loads the event and checks that the user may change it
     private Event editableEvent(EventId id, String username) throws EventNotFoundException, NotEventOwnerException {
         Event event = eventRepository.findById(id).orElseThrow(EventNotFoundException::new);
-        if (!account(username).canEdit(event)) {
-            throw new NotEventOwnerException();
-        }
+        account(username).ensureCanEdit(event);
         return event;
     }
-
     // Providers always create for their own organizer.
     // Users with EDIT_ALL_EVENTS (Event Management, Admin) may choose one in the form.
-    private EventOrganizer organizerFor(UserAccount account, EventOrganizerId chosenOrganizerId) throws EventOrganizerNotFoundException {
-        boolean mayChoose = account.hasPermission(Permissions.EDIT_ALL_EVENTS);
-
-        if (chosenOrganizerId != null && mayChoose) {
-            return eventOrganizerRepository.findById(chosenOrganizerId)
+    private EventOrganizer organizerFor(UserAccount account, EventOrganizerId chosenOrganizerId)
+            throws EventOrganizerNotFoundException {
+        EventOrganizer chosen = null;
+        if (chosenOrganizerId != null && account.canEditAllEvents()) {
+            chosen = eventOrganizerRepository.findById(chosenOrganizerId)
                     .orElseThrow(EventOrganizerNotFoundException::new);
         }
-        if (account.getOrganizer() != null) {
-            return account.getOrganizer();
-        }
-        if (mayChoose) {
-            throw new EventOrganizerNotFoundException("Please choose an organizer");
-        }
-        // provider without link: cannot choose one, only an admin can fix this
-        throw new EventOrganizerNotFoundException(NOT_LINKED_MESSAGE);
+        return account.resolveOrganizerForEvent(chosen);
     }
 
     private static String blankToNull(String text) {

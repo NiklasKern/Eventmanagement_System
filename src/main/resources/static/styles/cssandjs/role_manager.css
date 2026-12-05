@@ -2,14 +2,31 @@
 .PermissionGrid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 10px 20px;
+    gap: 12px 20px;
+    align-items: start;
 }
 
-.PermissionItem {
+.form-group .PermissionItem {
     display: flex;
     align-items: flex-start;
+    justify-content: flex-start;
     gap: 8px;
+    margin: 0;
     font-weight: normal;
+    cursor: pointer;
+}
+
+.form-group .PermissionItem input[type="checkbox"] {
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    margin: 2px 0 0 0;
+    flex-shrink: 0;
+}
+
+.PermissionItem span {
+    flex: 1;
+    min-width: 0;
 }
 
 .PermissionItem strong {
@@ -21,7 +38,6 @@
     display: block;
     color: #667085;
 }
-
 /* "built-in", "active", "disabled" */
 .Badge {
     display: inline-block;

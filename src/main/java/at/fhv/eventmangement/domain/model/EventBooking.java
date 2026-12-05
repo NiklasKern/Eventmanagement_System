@@ -1,6 +1,10 @@
 package at.fhv.eventmangement.domain.model;
 
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.exceptions.EventNotBookableException;
+import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -177,5 +181,90 @@ public class EventBooking {
     public void cancel() {
         this.eventBookingStatus = EventBookingStatus.CANCELLED;
         this.cancellationDate = LocalDate.now();
+    }
+
+    /**
+     * Creates a new confirmed booking after validating event bookability, capacity and calculating the total price.
+     */
+    public static EventBooking create(
+            String bookingNumber,
+            EventDate eventDate,
+            Customer customer,
+            EventBookingType bookingType,
+            Integer requestedPlaces,
+            int alreadyBookedPlaces,
+            PaymentMethod paymentMethod)
+            throws EventNotBookableException, NotEnoughPlacesException {
+
+        Event event = eventDate.getEvent();
+        event.ensureBookable();
+
+        // Only group bookings choose the number of places
+        int effectivePlaces = resolvePlaces(bookingType, requestedPlaces);
+        event.ensureEnoughPlaces(alreadyBookedPlaces, effectivePlaces);
+
+        return EventBooking.create()
+                .setBookingNumber(bookingNumber)
+                .setEventDate(eventDate)
+                .setCustomer(customer)
+                .setEventBookingType(bookingType)
+                .setPlaces(effectivePlaces)
+                .setPrice(event.calculatePrice(effectivePlaces))
+                .setPaymentMethod(paymentMethod)
+                .setEventBookingStatus(EventBookingStatus.CONFIRMED);
+
+
+    }
+
+    /**
+     * Resolves the effective number of places based on the booking type (only group bookings use the requested count).
+     */
+    public static int resolvePlaces(EventBookingType bookingType, Integer requestedPlaces) {
+        return bookingType == EventBookingType.GROUP ? requestedPlaces : 1;
+    }
+
+    /**
+     * Checks whether this booking belongs to the given customer ID.
+     */
+    public boolean belongsTo(CustomerId customerId) {
+        return this.customer != null && customerId != null && customerId.equals(this.customer.getId());
+    }
+
+    /**
+     * Checks whether this booking is still active (neither cancelled nor expired).
+     */
+    public boolean isActive() {
+        return this.eventBookingStatus != EventBookingStatus.CANCELLED
+                && this.eventBookingStatus != EventBookingStatus.EXPIRED;
+    }
+
+    /**
+     * Checks whether this booking is active and scheduled to start after the given reference time.
+     */
+    public boolean isUpcoming(LocalDateTime referenceTime) {
+        return isActive() && this.eventDate != null && this.eventDate.startsAfter(referenceTime);
+    }
+
+    /**
+     * Creates a non-persisted preview booking used to calculate an interim invoice before checkout.
+     */
+    public static EventBooking createPreview(
+            Event event,
+            EventDateId eventDateId,
+            Customer customer,
+            EventBookingType bookingType,
+            Integer requestedPlaces,
+            PaymentMethod paymentMethod) {
+
+        int places = bookingType == EventBookingType.GROUP
+                && requestedPlaces != null && requestedPlaces > 0 ? requestedPlaces : 1;
+        EventDate date = event.resolveDateOrPlaceholder(eventDateId);
+
+        return EventBooking.create()
+                .setCustomer(customer)
+                .setEventDate(date)
+                .setEventBookingType(bookingType)
+                .setPlaces(places)
+                .setPaymentMethod(paymentMethod);
     }
 }

@@ -17,6 +17,24 @@ public class Customer {
         return new Customer();
     }
 
+    /**
+     * Creates a new customer with trimmed contact information.
+     */
+    public static Customer create(
+            String name,
+            String address,
+            String email,
+            String phone,
+            CustomerType customerType) {
+        return Customer.create()
+                .setContactInfo(ContactInfo.create()
+                        .setName(name != null ? name.trim() : null)
+                        .setAddress(address != null ? address.trim() : null)
+                        .setEmail(email != null ? email.trim() : null))
+                .setPhone(phone)
+                .setCustomerType(customerType);
+    }
+
     public Customer() {
     }
 
