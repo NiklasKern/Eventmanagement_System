@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.services;
 
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventBookingDto;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.EventDateNotFoundException;
@@ -8,11 +9,10 @@ import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
 import at.fhv.eventmangement.application.form.EventBookingForm;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.Optional;
 
 public interface EventBookingService {
-    EventBookingDto book(UUID id, EventBookingForm form, String username)
+    EventBookingDto book(EventId id, EventBookingForm form, String username)
             throws EventDateNotFoundException, EventNotBookableException, NotEnoughPlacesException, CustomerNotFoundException;
 
     List<String> getBookingTypes();

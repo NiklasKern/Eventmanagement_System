@@ -1,5 +1,8 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.application.dto.EventBookingDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
 import at.fhv.eventmangement.application.mappers.EventBookingMapper;
@@ -24,7 +27,6 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class EventBookingServiceImpl implements EventBookingService {
@@ -55,10 +57,10 @@ public class EventBookingServiceImpl implements EventBookingService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public EventBookingDto book(UUID eventId, EventBookingForm form, String username)
+    public EventBookingDto book(EventId eventId, EventBookingForm form, String username)
             throws EventDateNotFoundException, EventNotBookableException, NotEnoughPlacesException, CustomerNotFoundException {
 
-        EventDate eventDate = eventDateRepository.findById(form.getEventDateId())
+        EventDate eventDate = eventDateRepository.findById(new EventDateId(form.getEventDateId()))
                 .filter(date -> date.getEvent().getId().equals(eventId))
                 .orElseThrow(EventDateNotFoundException::new);
 
@@ -76,16 +78,15 @@ public class EventBookingServiceImpl implements EventBookingService {
             throw new NotEnoughPlacesException(event.getMaxParticipants() - booked);
         }
 
-        EventBooking booking = EventBooking.builder()
-                .bookingNumber(bookingNumberGenerator.next())
-                .eventDate(eventDate)
-                .customer(currentCustomer(username))
-                .eventBookingType(form.getEventBookingType())
-                .places(places)
-                .price(event.getPrice().multiply(BigDecimal.valueOf(places)))
-                .paymentMethod(form.getPaymentMethod())
-                .eventBookingStatus(EventBookingStatus.CONFIRMED)
-                .build();
+        EventBooking booking = EventBooking.create()
+                .setBookingNumber(bookingNumberGenerator.next())
+                .setEventDate(eventDate)
+                .setCustomer(currentCustomer(username))
+                .setEventBookingType(form.getEventBookingType())
+                .setPlaces(places)
+                .setPrice(event.getPrice().multiply(BigDecimal.valueOf(places)))
+                .setPaymentMethod(form.getPaymentMethod())
+                .setEventBookingStatus(EventBookingStatus.CONFIRMED);
 
         EventBooking saved = eventBookingRepository.save(booking);
 
@@ -121,7 +122,7 @@ public class EventBookingServiceImpl implements EventBookingService {
     @Transactional(readOnly = true)
     public Optional<EventBookingDto> getBookingByNumber(String bookingNumber, String username)
             throws CustomerNotFoundException {
-        UUID customerId = currentCustomer(username).getId();
+        CustomerId customerId = currentCustomer(username).getId();
         return eventBookingRepository.findByBookingNumber(bookingNumber)
                 // a booking of another customer is treated like a booking that does not exist
                 .filter(booking -> booking.getCustomer() != null

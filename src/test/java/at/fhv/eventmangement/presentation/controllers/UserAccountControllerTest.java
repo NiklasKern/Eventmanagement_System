@@ -5,6 +5,9 @@ import at.fhv.eventmangement.application.services.CustomerService;
 import at.fhv.eventmangement.application.services.EventOrganizerService;
 import at.fhv.eventmangement.application.services.RoleService;
 import at.fhv.eventmangement.application.services.UserAccountService;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.IDs.UserAccountId;
 import at.fhv.eventmangement.domain.exceptions.AccountAlreadyLinkedException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.UserAccountAlreadyExistsException;
@@ -46,8 +49,8 @@ class UserAccountControllerTest {
     @MockitoBean
     private EventOrganizerService eventOrganizerService;
 
-    private final UUID accountId = UUID.randomUUID();
-    private final UUID roleId = UUID.randomUUID();
+    private final UserAccountId accountId = new UserAccountId(UUID.randomUUID());
+    private final RoleId roleId = new RoleId(UUID.randomUUID());
 
     @Test
     void list_showsAccounts() throws Exception {
@@ -66,7 +69,7 @@ class UserAccountControllerTest {
                         .param("username", "anna")
                         .param("password", "Anna#2026x")
                         .param("confirmPassword", "Anna#2026x")
-                        .param("roleId", roleId.toString()))
+                        .param("roleId", roleId.id().toString()))
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attributeExists("successMessage"));
 
@@ -79,7 +82,7 @@ class UserAccountControllerTest {
                         .param("username", "anna")
                         .param("password", "password")
                         .param("confirmPassword", "password")
-                        .param("roleId", roleId.toString()))
+                        .param("roleId", roleId.id().toString()))
                 .andExpect(view().name("user_form"))
                 .andExpect(model().attributeHasFieldErrors("account", "password"));
 
@@ -92,7 +95,7 @@ class UserAccountControllerTest {
                         .param("username", "anna")
                         .param("password", "Anna#2026x")
                         .param("confirmPassword", "Other#2026x")
-                        .param("roleId", roleId.toString()))
+                        .param("roleId", roleId.id().toString()))
                 .andExpect(view().name("user_form"))
                 .andExpect(model().attributeHasFieldErrors("account", "passwordConfirmed"))
                 // the typed password must not appear in the HTML again
@@ -107,7 +110,7 @@ class UserAccountControllerTest {
                         .param("username", "admin")
                         .param("password", "Admin#2026x")
                         .param("confirmPassword", "Admin#2026x")
-                        .param("roleId", roleId.toString()))
+                        .param("roleId", roleId.id().toString()))
                 .andExpect(view().name("user_form"))
                 .andExpect(model().attributeHasFieldErrors("account", "username"));
     }
@@ -117,20 +120,20 @@ class UserAccountControllerTest {
         when(userAccountService.changeRole(accountId, roleId))
                 .thenThrow(new ProtectedRoleException("Last admin can not be disabled or given another role"));
 
-        mockMvc.perform(post("/admin/users/{id}/role", accountId).with(csrf())
-                        .param("roleId", roleId.toString()))
+        mockMvc.perform(post("/admin/users/{id}/role", accountId.id()).with(csrf())
+                        .param("roleId", roleId.id().toString()))
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute("errorMessage", "Last admin can not be disabled or given another role"));
     }
 
     @Test
     void changeLinks_savesAndRedirects() throws Exception {
-        UUID customerId = UUID.randomUUID();
+        CustomerId customerId = new CustomerId(UUID.randomUUID());
         when(userAccountService.changeLinks(accountId, customerId, null)).thenReturn(
                 new UserAccountDto(accountId, "anna", true, roleId, "Customer", customerId, null));
 
-        mockMvc.perform(post("/admin/users/{id}/links", accountId).with(csrf())
-                        .param("customerId", customerId.toString())
+        mockMvc.perform(post("/admin/users/{id}/links", accountId.id()).with(csrf())
+                        .param("customerId", customerId.id().toString())
                         .param("organizerId", ""))
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute("successMessage", "Links of 'anna' saved"));
@@ -140,12 +143,12 @@ class UserAccountControllerTest {
 
     @Test
     void changeLinks_alreadyLinked_redirectsWithError() throws Exception {
-        UUID customerId = UUID.randomUUID();
+        CustomerId customerId = new CustomerId(UUID.randomUUID());
         when(userAccountService.changeLinks(accountId, customerId, null))
                 .thenThrow(new AccountAlreadyLinkedException("This customer is already linked to another account"));
 
-        mockMvc.perform(post("/admin/users/{id}/links", accountId).with(csrf())
-                        .param("customerId", customerId.toString())
+        mockMvc.perform(post("/admin/users/{id}/links", accountId.id()).with(csrf())
+                        .param("customerId", customerId.id().toString())
                         .param("organizerId", ""))
                 .andExpect(redirectedUrl("/admin/users"))
                 .andExpect(flash().attribute("errorMessage", "This customer is already linked to another account"));

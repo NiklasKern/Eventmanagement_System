@@ -36,7 +36,7 @@ public class EventSpecifications {
             specifications.add(locationContains(searchCriteria.location()));
         }
         if (searchCriteria.categoryId() != null) {
-            specifications.add(hasCategory(searchCriteria.categoryId()));
+            specifications.add(hasCategory(searchCriteria.categoryId().id()));
         }
         if (searchCriteria.priceFrom() != null) {
             specifications.add(priceAtLeast(searchCriteria.priceFrom()));

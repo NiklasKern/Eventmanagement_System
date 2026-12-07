@@ -2,6 +2,7 @@ package at.fhv.eventmangement.application.services.impl;
 
 import at.fhv.eventmangement.application.form.UserAccountForm;
 import at.fhv.eventmangement.application.services.UserAccountService;
+import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.domain.model.Permissions;
 import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.repositories.RoleRepository;
@@ -32,7 +33,7 @@ class SecuritySetupServiceImplTest {
     @InjectMocks
     private SecuritySetupServiceImpl service;
 
-    private final Role adminRole = Role.builder().id(UUID.randomUUID()).name(Role.ADMIN).build();
+    private final Role adminRole = Role.create().setId(new RoleId(UUID.randomUUID())).setName(Role.ADMIN);
 
     @Test
     void ensureBuiltInRoles_createsAllSevenAsBuiltIn() {
@@ -80,7 +81,7 @@ class SecuritySetupServiceImplTest {
         verify(userAccountService).createAccount(captor.capture());
         assertThat(captor.getValue().getUsername()).isEqualTo("admin");
         assertThat(captor.getValue().getPassword()).isEqualTo("Admin#2026");
-        assertThat(captor.getValue().getRoleId()).isEqualTo(adminRole.getId());
+        assertThat(captor.getValue().getRoleId()).isEqualTo(adminRole.getId().id());
     }
 
     @Test

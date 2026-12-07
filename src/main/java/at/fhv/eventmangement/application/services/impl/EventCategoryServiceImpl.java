@@ -39,9 +39,8 @@ public class EventCategoryServiceImpl implements EventCategoryService {
             throw new EventCategoryAlreadyExistsException();
         }
 
-        eventCategoryRepository.save(EventCategory.builder()
-                .categoryName(name)
-                .build()
+        eventCategoryRepository.save(EventCategory.create()
+                .setCategoryName(name)
         );
     }
 

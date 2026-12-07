@@ -2,6 +2,7 @@ package at.fhv.eventmangement.application.services.impl;
 
 import at.fhv.eventmangement.application.dto.CustomerDto;
 import at.fhv.eventmangement.application.mappers.CustomerMapper;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.model.ContactInfo;
 import at.fhv.eventmangement.domain.model.Customer;
@@ -36,17 +37,15 @@ class CustomerServiceImplTest {
     @InjectMocks
     private CustomerServiceImpl customerService;
 
-    private final Customer anna = Customer.builder()
-            .id(UUID.randomUUID())
-            .contactInfo(new ContactInfo("Anna", "Street 1", "anna@test.com"))
-            .build();
+    private final Customer anna = Customer.create()
+            .setId(new CustomerId(UUID.randomUUID()))
+            .setContactInfo(new ContactInfo("Anna", "Street 1", "anna@test.com"));
 
     private void loggedIn(Customer linkedCustomer) {
-        when(userAccountRepository.findByUsername("anna")).thenReturn(Optional.of(UserAccount.builder()
-                .username("anna")
-                .enabled(true)
-                .customer(linkedCustomer)
-                .build()));
+        when(userAccountRepository.findByUsername("anna")).thenReturn(Optional.of(UserAccount.create()
+                .setUsername("anna")
+                .setEnabled(true)
+                .setCustomer(linkedCustomer)));
     }
 
     @Test

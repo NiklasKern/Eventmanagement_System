@@ -61,12 +61,11 @@ public class SecuritySetupServiceImpl implements SecuritySetupService {
     public void ensureBuiltInRoles() {
         BUILT_IN_ROLES.forEach((name, permissions) -> {
             if (!roleRepository.existsByNameIgnoreCase(name)) {
-                roleRepository.save(Role.builder()
-                        .name(name)
-                        .description("Built-in role")
-                        .permissions(EnumSet.copyOf(permissions))
-                        .builtIn(true)
-                        .build());
+                roleRepository.save(Role.create()
+                        .setName(name)
+                        .setDescription("Built-in role")
+                        .setPermissions(EnumSet.copyOf(permissions))
+                        .setBuiltIn(true));
                 log.info("Created built-in for '{}'", name);
             }
         });
@@ -90,7 +89,7 @@ public class SecuritySetupServiceImpl implements SecuritySetupService {
                 .username(username)
                 .password(password)
                 .confirmPassword(password)
-                .roleId(admin.getId())
+                .roleId(admin.getId().id())
                 .build());
         log.info("Created admin account '{}'", username);
     }

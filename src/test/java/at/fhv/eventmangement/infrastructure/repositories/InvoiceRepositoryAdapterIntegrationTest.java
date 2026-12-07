@@ -1,6 +1,8 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
 import at.fhv.eventmangement.TestcontainersConfiguration;
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.domain.model.ContactInfo;
 import at.fhv.eventmangement.domain.model.Invoice;
 import at.fhv.eventmangement.domain.model.InvoiceItem;
@@ -32,14 +34,14 @@ class InvoiceRepositoryAdapterIntegrationTest {
     @Autowired
     private EntityManager entityManager;
 
-    private Invoice newInvoice(UUID bookingId) {
+    private Invoice newInvoice(EventBookingId bookingId) {
         return Invoice.createInterim(PaymentMethod.CARD, List.of(
                         InvoiceItem.withStandardVat("Summer Hike", 2, new BigDecimal("150.00"))))
                 .setBookingId(bookingId)
                 .setContactInfo(new ContactInfo("Anna", "Street 1", "anna@example.com"));
     }
 
-    private Invoice reload(UUID id) {
+    private Invoice reload(InvoiceId id) {
         entityManager.flush();
         entityManager.clear();
         return invoiceRepository.findById(id).orElseThrow();
@@ -47,7 +49,7 @@ class InvoiceRepositoryAdapterIntegrationTest {
 
     @Test
     void save_persistsInvoiceWithItems() {
-        UUID bookingId = UUID.randomUUID();
+        EventBookingId bookingId = new EventBookingId(UUID.randomUUID());
         Invoice saved = invoiceRepository.save(newInvoice(bookingId));
 
         Invoice found = reload(saved.getId());
@@ -66,19 +68,19 @@ class InvoiceRepositoryAdapterIntegrationTest {
 
     @Test
     void findByBookingId_findsInvoice() {
-        UUID bookingId = UUID.randomUUID();
+        EventBookingId bookingId = new EventBookingId(UUID.randomUUID());
         Invoice saved = invoiceRepository.save(newInvoice(bookingId));
         entityManager.flush();
         entityManager.clear();
 
         assertThat(invoiceRepository.findByBookingId(bookingId)).get()
                 .extracting(Invoice::getId).isEqualTo(saved.getId());
-        assertThat(invoiceRepository.findByBookingId(UUID.randomUUID())).isEmpty();
+        assertThat(invoiceRepository.findByBookingId(new EventBookingId(UUID.randomUUID()))).isEmpty();
     }
 
     @Test
     void requestChanges_replacedItemsAreRemovedFromDb() throws Exception {
-        Invoice saved = invoiceRepository.save(newInvoice(UUID.randomUUID()));
+        Invoice saved = invoiceRepository.save(newInvoice(new EventBookingId(UUID.randomUUID())));
         Invoice invoice = reload(saved.getId());
 
         invoice.requestChanges(new ContactInfo("Firma GmbH", "Hauptplatz 1", "office@firma.at"), PaymentMethod.CARD);
@@ -92,13 +94,13 @@ class InvoiceRepositoryAdapterIntegrationTest {
         assertThat(found.getGrossTotal()).isEqualByComparingTo("168.00");
         Long itemRows = entityManager.createQuery(
                         "select count(i) from InvoiceItemEntity i where i.invoice.id = :id", Long.class)
-                .setParameter("id", saved.getId()).getSingleResult();
+                .setParameter("id", saved.getId().id()).getSingleResult();
         assertThat(itemRows).isEqualTo(2);
     }
 
     @Test
     void confirm_persistsFinalStatus() throws Exception {
-        Invoice saved = invoiceRepository.save(newInvoice(UUID.randomUUID()));
+        Invoice saved = invoiceRepository.save(newInvoice(new EventBookingId(UUID.randomUUID())));
         Invoice invoice = reload(saved.getId());
 
         invoice.confirm();

@@ -1,15 +1,16 @@
 package at.fhv.eventmangement.domain.repositories;
 
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+
 import at.fhv.eventmangement.domain.model.EventOrganizer;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 public interface EventOrganizerRepository {
     EventOrganizer save(EventOrganizer eventOrganizer);
     Optional<EventOrganizer> findByContactInfoName(String name);
-    Optional<EventOrganizer> findById(UUID id);
+    Optional<EventOrganizer> findById(EventOrganizerId id);
     boolean existsByContactInfoNameIgnoreCase(String name);
     List<EventOrganizer> findAll();
 }

@@ -1,5 +1,8 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.application.dto.UserAccountDto;
 import at.fhv.eventmangement.application.form.PasswordChangeForm;
 import at.fhv.eventmangement.application.form.UserAccountForm;
@@ -8,6 +11,7 @@ import at.fhv.eventmangement.application.services.PasswordHasher;
 import at.fhv.eventmangement.application.services.SessionInvalidator;
 import at.fhv.eventmangement.application.services.SessionPermissionUpdater;
 import at.fhv.eventmangement.application.services.UserAccountService;
+import at.fhv.eventmangement.domain.IDs.UserAccountId;
 import at.fhv.eventmangement.domain.exceptions.*;
 import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.model.EventOrganizer;
@@ -23,7 +27,6 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 @Validated
 @Service
@@ -62,7 +65,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     @Override
-    public UserAccountDto getAccount(UUID id) throws UserAccountNotFoundException {
+    public UserAccountDto getAccount(UserAccountId id) throws UserAccountNotFoundException {
         return userAccountMapper.toDto(findAccount(id));
     }
 
@@ -77,27 +80,26 @@ public class UserAccountServiceImpl implements UserAccountService {
             throw new UserAccountAlreadyExistsException();
         }
 
-        Role role = roleRepository.findById(form.getRoleId()).orElseThrow(RoleNotFoundException::new);
+        Role role = roleRepository.findById(new RoleId(form.getRoleId())).orElseThrow(RoleNotFoundException::new);
 
         // new account → nothing is linked yet
-        Customer customer = linkableCustomer(form.getCustomerId(), null);
-        EventOrganizer organizer = linkableOrganizer(form.getOrganizerId(), null);
+        Customer customer = linkableCustomer(form.getCustomerId() == null ? null : new CustomerId(form.getCustomerId()), null);
+        EventOrganizer organizer = linkableOrganizer(form.getOrganizerId() == null ? null : new EventOrganizerId(form.getOrganizerId()), null);
 
-        UserAccount account = UserAccount.builder()
-                .username(username)
-                .passwordHash(passwordHasher.hash(form.getPassword()))
-                .enabled(true)
-                .role(role)
-                .customer(customer)
-                .organizer(organizer)
-                .build();
+        UserAccount account = UserAccount.create()
+                .setUsername(username)
+                .setPasswordHash(passwordHasher.hash(form.getPassword()))
+                .setEnabled(true)
+                .setRole(role)
+                .setCustomer(customer)
+                .setOrganizer(organizer);
 
         return userAccountMapper.toDto(userAccountRepository.save(account));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public UserAccountDto changeRole(UUID accountId, UUID roleId) throws UserAccountNotFoundException, RoleNotFoundException, ProtectedRoleException {
+    public UserAccountDto changeRole(UserAccountId accountId, RoleId roleId) throws UserAccountNotFoundException, RoleNotFoundException, ProtectedRoleException {
         UserAccount account = findAccount(accountId);
         Role newRole = roleRepository.findById(roleId).orElseThrow(RoleNotFoundException::new);
 
@@ -116,7 +118,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     // Links are read from the database on every request, so the user does not need to log in again
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public UserAccountDto changeLinks(UUID accountId, UUID customerId, UUID organizerId)
+    public UserAccountDto changeLinks(UserAccountId accountId, CustomerId customerId, EventOrganizerId organizerId)
             throws UserAccountNotFoundException, CustomerNotFoundException,
             EventOrganizerNotFoundException, AccountAlreadyLinkedException {
         UserAccount account = findAccount(accountId);
@@ -130,7 +132,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void disable(UUID accountId) throws UserAccountNotFoundException, ProtectedRoleException {
+    public void disable(UserAccountId accountId) throws UserAccountNotFoundException, ProtectedRoleException {
         UserAccount account = findAccount(accountId);
         ensureNotLastAdmin(account);
         account.disable();
@@ -142,7 +144,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void enable(UUID accountId) throws UserAccountNotFoundException {
+    public void enable(UserAccountId accountId) throws UserAccountNotFoundException {
         UserAccount account = findAccount(accountId);
         account.enable();
         userAccountRepository.save(account);
@@ -150,7 +152,7 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void changePassword(UUID accountId, PasswordChangeForm form) throws UserAccountNotFoundException {
+    public void changePassword(UserAccountId accountId, PasswordChangeForm form) throws UserAccountNotFoundException {
         UserAccount account = findAccount(accountId);
         account.changePasswordHash(passwordHasher.hash(form.getNewPassword()));
         userAccountRepository.save(account);
@@ -160,7 +162,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     // Customer to link (null = no customer). A customer can only belong to one account
-    private Customer linkableCustomer(UUID customerId, Customer currentlyLinked)
+    private Customer linkableCustomer(CustomerId customerId, Customer currentlyLinked)
             throws CustomerNotFoundException, AccountAlreadyLinkedException {
         if (customerId == null) {
             return null;
@@ -175,7 +177,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     // Same for organizers
-    private EventOrganizer linkableOrganizer(UUID organizerId, EventOrganizer currentlyLinked)
+    private EventOrganizer linkableOrganizer(EventOrganizerId organizerId, EventOrganizer currentlyLinked)
             throws EventOrganizerNotFoundException, AccountAlreadyLinkedException {
         if (organizerId == null) {
             return null;
@@ -197,7 +199,7 @@ public class UserAccountServiceImpl implements UserAccountService {
         }
     }
 
-    private UserAccount findAccount(UUID id) throws UserAccountNotFoundException {
+    private UserAccount findAccount(UserAccountId id) throws UserAccountNotFoundException {
         return userAccountRepository.findById(id)
                 .orElseThrow(() -> new UserAccountNotFoundException("User account does not exist"));
     }

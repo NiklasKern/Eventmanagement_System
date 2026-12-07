@@ -5,6 +5,7 @@ import at.fhv.eventmangement.application.dto.EventCategoryDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
 import at.fhv.eventmangement.application.form.EventSearchForm;
 import at.fhv.eventmangement.application.services.*;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.exceptions.*;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -70,7 +71,7 @@ public class CustomerEventController {
                               Authentication authentication) {
         try {
             model.addAttribute("customer", customerService.getCurrentCustomer(authentication.getName()));
-            model.addAttribute("event", eventService.getEventById(id));
+            model.addAttribute("event", eventService.getEventById(new EventId(id)));
         } catch (EventNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_CUSTOMER_EVENTS;
@@ -94,7 +95,7 @@ public class CustomerEventController {
                        Authentication authentication) {
         if (!bindingResult.hasErrors()) {
             try {
-                EventBookingDto booking = eventBookingService.book(id, form, authentication.getName());
+                EventBookingDto booking = eventBookingService.book(new EventId(id), form, authentication.getName());
                 redirectAttributes.addFlashAttribute("successMessage",
                         "Event successfully booked (" + booking.bookingNumber() + ")");
                 return redirectToInvoice(booking);
@@ -111,7 +112,7 @@ public class CustomerEventController {
         }
         // Show the booking dialog again with the errors
         try {
-            model.addAttribute("event", eventService.getEventById(id));
+            model.addAttribute("event", eventService.getEventById(new EventId(id)));
         } catch (EventNotFoundException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_CUSTOMER_EVENTS;
@@ -122,7 +123,7 @@ public class CustomerEventController {
 
     private String redirectToInvoice(EventBookingDto booking) {
         try {
-            return "redirect:/customer/invoice/" + invoiceService.getInvoiceForBooking(booking.id()).id();
+            return "redirect:/customer/invoice/" + invoiceService.getInvoiceForBooking(booking.id()).id().id();
         } catch (InvoiceNotFoundException ex) {
             log.error("Interim invoice missing for booking {}", booking.bookingNumber(), ex);
             return REDIRECT_CUSTOMER_EVENTS;

@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+
 import at.fhv.eventmangement.domain.model.EventDate;
 import at.fhv.eventmangement.domain.repositories.EventDateRepository;
 import at.fhv.eventmangement.infrastructure.mappers.EventDateEntityMapper;
@@ -7,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 @Transactional(readOnly = true)
@@ -28,7 +29,7 @@ public class EventDateRepositoryAdapter implements EventDateRepository {
     }
 
     @Override
-    public Optional<EventDate> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+    public Optional<EventDate> findById(EventDateId id) {
+        return jpa.findById(id.id()).map(mapper::toDomain);
     }
 }

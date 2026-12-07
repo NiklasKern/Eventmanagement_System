@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyCancelledException;
 import at.fhv.eventmangement.domain.exceptions.EventNotFoundException;
 import at.fhv.eventmangement.domain.model.Customer;
@@ -13,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @Component
 class EventCancelTransaction {
@@ -31,13 +32,13 @@ class EventCancelTransaction {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public Result apply(UUID id) throws EventNotFoundException, EventAlreadyCancelledException {
+    public Result apply(EventId id) throws EventNotFoundException, EventAlreadyCancelledException {
         Event event = eventRepository.findById(id).orElseThrow(EventNotFoundException::new);
 
         event.cancel();
         Event savedEvent = eventRepository.save(event);
 
-        Map<UUID, Customer> customers = new LinkedHashMap<>();
+        Map<CustomerId, Customer> customers = new LinkedHashMap<>();
         List<EventBooking> activeBookings = eventBookingRepository.findActiveBookingsByEventId(id);
 
         for (EventBooking booking : activeBookings) {

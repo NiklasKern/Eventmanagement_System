@@ -49,10 +49,10 @@
                     </td>
                     <td th:text="${r.description} ?: '–'">Description</td>
                     <td class="Num" th:text="${#sets.size(r.permissions)}">3</td>
-                    <td><a th:href="@{/admin/roles/{id}/edit(id=${r.id})}">Edit</a></td>
+                    <td><a th:href="@{/admin/roles/{id}/edit(id=${r.id.id})}">Edit</a></td>
                     <td>
                         <!-- built-in roles cannot be deleted, so no button -->
-                        <form th:unless="${r.builtIn}" th:action="@{/admin/roles/{id}/delete(id=${r.id})}"
+                        <form th:unless="${r.builtIn}" th:action="@{/admin/roles/{id}/delete(id=${r.id.id})}"
                               method="post" class="InlineForm">
                             <button type="submit" class="LinkButton">Delete</button>
                         </form>

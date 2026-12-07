@@ -36,14 +36,12 @@ public class EventOrganizerServiceImpl implements EventOrganizerService {
             throw new EventOrganizerAlreadyExistsException();
         }
 
-        eventOrganizerRepository.save(EventOrganizer.builder()
-                .contactInfo(ContactInfo.builder()
-                        .name(name)
-                        .address(form.getAddress().trim())
-                        .email(form.getEmail().trim())
-                        .build()
+        eventOrganizerRepository.save(EventOrganizer.create()
+                .setContactInfo(ContactInfo.create()
+                        .setName(name)
+                        .setAddress(form.getAddress().trim())
+                        .setEmail(form.getEmail().trim())
                 )
-                .build()
         );
     }
 

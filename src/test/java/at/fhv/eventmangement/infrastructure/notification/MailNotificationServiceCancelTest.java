@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.infrastructure.notification;
 
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.model.ContactInfo;
 import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.model.Event;
@@ -28,16 +29,15 @@ class MailNotificationServiceCancelTest {
     private MailNotificationService mailNotificationService;
 
     private static Customer customerWithEmail(String email) {
-        return Customer.builder()
-                .id(UUID.randomUUID())
-                .contactInfo(new ContactInfo("Anna", "Street 1", email))
-                .build();
+        return Customer.create()
+                .setId(new CustomerId(UUID.randomUUID()))
+                .setContactInfo(new ContactInfo("Anna", "Street 1", email));
     }
 
     @Test
     void notifyEventCancelled_validEmail_sendsMailAndReturnsTrue() {
         Customer customer = customerWithEmail("anna@test.com");
-        Event event = Event.builder().name("Summer Hike").location("Dornbirn").build();
+        Event event = Event.create().setName("Summer Hike").setLocation("Dornbirn");
 
         boolean result = mailNotificationService.notifyEventCancelled(customer, event);
 
@@ -48,7 +48,7 @@ class MailNotificationServiceCancelTest {
     @Test
     void notifyEventCancelled_blankEmail_doesNotSendAndReturnsFalse() {
         Customer customer = customerWithEmail(" ");
-        Event event = Event.builder().name("Summer Hike").location("Dornbirn").build();
+        Event event = Event.create().setName("Summer Hike").setLocation("Dornbirn");
 
         boolean result = mailNotificationService.notifyEventCancelled(customer, event);
 
@@ -59,7 +59,7 @@ class MailNotificationServiceCancelTest {
     @Test
     void notifyEventCancelled_mailServerError_handlesExceptionAndReturnsFalse() {
         Customer customer = customerWithEmail("anna@test.com");
-        Event event = Event.builder().name("Summer Hike").location("Dornbirn").build();
+        Event event = Event.create().setName("Summer Hike").setLocation("Dornbirn");
         doThrow(new MailSendException("SMTP error")).when(javaMailSender).send(any(SimpleMailMessage.class));
 
         boolean result = mailNotificationService.notifyEventCancelled(customer, event);
