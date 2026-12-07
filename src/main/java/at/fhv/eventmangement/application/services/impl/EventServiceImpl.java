@@ -192,16 +192,15 @@ public class EventServiceImpl implements EventService {
         LocalDate firstDay = searchForm.getDateFrom();
         LocalDate lastDay = searchForm.getDateTo() != null ? searchForm.getDateTo() : searchForm.getDateFrom();
 
-        return EventSearchCriteria.builder()
-                .status(EventStatus.ACTIVE)
-                .text(blankToNull(searchForm.getText()))
-                .location(blankToNull(searchForm.getLocation()))
-                .categoryId(searchForm.getCategoryId() == null ? null : new EventCategoryId(searchForm.getCategoryId()))
-                .from(firstDay == null ? null : firstDay.atStartOfDay())
-                .to(lastDay == null ? null : lastDay.plusDays(1).atStartOfDay())
-                .priceFrom(searchForm.getPriceFrom())
-                .priceTo(searchForm.getPriceTo())
-                .build();
+        return new EventSearchCriteria(
+                blankToNull(searchForm.getText()),
+                blankToNull(searchForm.getLocation()),
+                searchForm.getCategoryId() == null ? null : new EventCategoryId(searchForm.getCategoryId()),
+                firstDay == null ? null : firstDay.atStartOfDay(),
+                lastDay == null ? null : lastDay.plusDays(1).atStartOfDay(),
+                searchForm.getPriceFrom(),
+                searchForm.getPriceTo(),
+                EventStatus.ACTIVE);
     }
 
     // The logged-in user always has an account. If not, that is a bug, not a user error → unchecked
