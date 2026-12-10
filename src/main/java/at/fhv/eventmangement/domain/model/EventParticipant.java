@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.domain.model;
 
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.IDs.EventParticipantId;
 
 import java.time.LocalDateTime;
@@ -7,7 +8,7 @@ import java.time.LocalDateTime;
 public class EventParticipant {
     private EventParticipantId id;
     private EventBooking eventBooking;
-    private Customer customer;
+    private CustomerId customerId;
     private String name;
     private boolean checkedIn;
     private boolean checkedOut;
@@ -21,10 +22,10 @@ public class EventParticipant {
     public EventParticipant(){
     }
 
-    public EventParticipant(EventParticipantId id, EventBooking eventBooking, Customer customer, String name, boolean checkedIn, boolean checkedOut, LocalDateTime created, LocalDateTime updated) {
+    public EventParticipant(EventParticipantId id, EventBooking eventBooking, CustomerId customerId, String name, boolean checkedIn, boolean checkedOut, LocalDateTime created, LocalDateTime updated) {
         this.id = id;
         this.eventBooking = eventBooking;
-        this.customer = customer;
+        this.customerId = customerId;
         this.name = name;
         this.checkedIn = checkedIn;
         this.checkedOut = checkedOut;
@@ -50,12 +51,12 @@ public class EventParticipant {
         return this;
     }
 
-    public Customer getCustomer() {
-        return customer;
+    public CustomerId getCustomerId() {
+        return customerId;
     }
 
-    public EventParticipant setCustomer(Customer customer) {
-        this.customer = customer;
+    public EventParticipant setCustomerId(CustomerId customerId) {
+        this.customerId = customerId;
         return this;
     }
 

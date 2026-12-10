@@ -1,8 +1,11 @@
 package at.fhv.eventmangement.domain.model;
 
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
 import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyCancelledException;
+import at.fhv.eventmangement.domain.exceptions.EventDateNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.EventNotBookableException;
 import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
 
@@ -10,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class Event {
     private EventId id;
@@ -20,8 +24,8 @@ public class Event {
     private int minParticipants;
     private int maxParticipants;
     private EventStatus eventStatus;
-    private EventCategory eventCategory;
-    private EventOrganizer eventOrganizer;
+    private EventCategoryId eventCategoryId;
+    private EventOrganizerId eventOrganizerId;
     private List<EventDate> eventDates = new ArrayList<>();
     private LocalDateTime created;
     private LocalDateTime updated;
@@ -33,12 +37,12 @@ public class Event {
     public Event() {
     }
 
-    public Event(LocalDateTime updated, LocalDateTime created, List<EventDate> eventDates, EventOrganizer eventOrganizer, EventCategory eventCategory, EventStatus eventStatus, int maxParticipants, int minParticipants, BigDecimal price, String location, String description, String name, EventId id) {
+    public Event(LocalDateTime updated, LocalDateTime created, List<EventDate> eventDates, EventOrganizerId eventOrganizerId, EventCategoryId eventCategoryId, EventStatus eventStatus, int maxParticipants, int minParticipants, BigDecimal price, String location, String description, String name, EventId id) {
         this.updated = updated;
         this.created = created;
         this.eventDates = eventDates;
-        this.eventOrganizer = eventOrganizer;
-        this.eventCategory = eventCategory;
+        this.eventOrganizerId = eventOrganizerId;
+        this.eventCategoryId = eventCategoryId;
         this.eventStatus = eventStatus;
         this.maxParticipants = maxParticipants;
         this.minParticipants = minParticipants;
@@ -121,21 +125,21 @@ public class Event {
         return this;
     }
 
-    public EventCategory getEventCategory() {
-        return eventCategory;
+    public EventCategoryId getEventCategoryId() {
+        return eventCategoryId;
     }
 
-    public Event setEventCategory(EventCategory eventCategory) {
-        this.eventCategory = eventCategory;
+    public Event setEventCategoryId(EventCategoryId eventCategoryId) {
+        this.eventCategoryId = eventCategoryId;
         return this;
     }
 
-    public EventOrganizer getEventOrganizer() {
-        return eventOrganizer;
+    public EventOrganizerId getEventOrganizerId() {
+        return eventOrganizerId;
     }
 
-    public Event setEventOrganizer(EventOrganizer eventOrganizer) {
-        this.eventOrganizer = eventOrganizer;
+    public Event setEventOrganizerId(EventOrganizerId eventOrganizerId) {
+        this.eventOrganizerId = eventOrganizerId;
         return this;
     }
 
@@ -183,8 +187,8 @@ public class Event {
             BigDecimal price,
             int minParticipants,
             int maxParticipants,
-            EventCategory category,
-            EventOrganizer organizer) {
+            EventCategoryId categoryId,
+            EventOrganizerId organizerId) {
         return Event.create()
                 .setName(name)
                 .setDescription(description != null ? description : "")
@@ -193,8 +197,8 @@ public class Event {
                 .setMinParticipants(minParticipants)
                 .setMaxParticipants(maxParticipants)
                 .setEventStatus(EventStatus.ACTIVE)
-                .setEventCategory(category)
-                .setEventOrganizer(organizer);
+                .setEventCategoryId(categoryId)
+                .setEventOrganizerId(organizerId);
     }
 
     /**
@@ -236,11 +240,10 @@ public class Event {
         return this.name != null && this.name.equalsIgnoreCase(otherName);
     }
 
-    //Creates a new event date linked to this event.
+    //Creates a new event date for this event.
 
     public EventDate createDate(LocalDateTime startTime, LocalDateTime endTime) {
         return EventDate.create()
-                .setEvent(this)
                 .setStartTime(startTime)
                 .setEndTime(endTime);
     }
@@ -254,7 +257,7 @@ public class Event {
             BigDecimal price,
             int minParticipants,
             int maxParticipants,
-            EventCategory category,
+            EventCategoryId categoryId,
             List<EventDate> updatedDates) {
         this.name = name != null ? name.trim() : null;
         this.description = description != null ? description : "";
@@ -262,18 +265,24 @@ public class Event {
         this.price = price;
         this.minParticipants = minParticipants;
         this.maxParticipants = maxParticipants;
-        this.eventCategory = category;
+        this.eventCategoryId = categoryId;
         this.eventDates.clear();
         this.eventDates.addAll(updatedDates);
     }
-    // Finds the event date matching the given ID, or returns an unsaved placeholder date linked to this event.
+
+    public EventDate resolveDateOrThrow(EventDateId eventDateId) throws EventDateNotFoundException {
+        return findDate(eventDateId).orElseThrow(EventDateNotFoundException::new);
+    }
+
+    // Finds the event date matching the given ID, or returns an unsaved placeholder date.
 
     public EventDate resolveDateOrPlaceholder(EventDateId eventDateId) {
-        EventDate date = this.eventDates.stream()
+        return findDate(eventDateId).orElseGet(EventDate::create);
+    }
+
+    private Optional<EventDate> findDate(EventDateId eventDateId) {
+        return this.eventDates.stream()
                 .filter(d -> d.getId() != null && d.getId().equals(eventDateId))
-                .findFirst()
-                .orElseGet(EventDate::create);
-        date.setEvent(this);
-        return date;
+                .findFirst();
     }
 }

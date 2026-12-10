@@ -2,6 +2,7 @@ package at.fhv.eventmangement.domain.model;
 
 import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.domain.IDs.UserAccountId;
 import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
@@ -17,10 +18,10 @@ public class UserAccount {
     private String username;
     private String passwordHash;
     private boolean enabled; //lets admin block an account
-    private Role role;
 
-    private Customer customer;
-    private EventOrganizer organizer;
+    private RoleId roleId;
+    private CustomerId customerId;
+    private EventOrganizerId organizerId;
 
     private LocalDateTime created;
     private LocalDateTime updated;
@@ -32,14 +33,14 @@ public class UserAccount {
     public UserAccount(){
     }
 
-    public UserAccount(UserAccountId id, String username, String passwordHash, boolean enabled, Role role, Customer customer, EventOrganizer organizer, LocalDateTime created, LocalDateTime updated) {
+    public UserAccount(UserAccountId id, String username, String passwordHash, boolean enabled, RoleId roleId, CustomerId customerId, EventOrganizerId organizerId, LocalDateTime created, LocalDateTime updated) {
         this.id = id;
         this.username = username;
         this.passwordHash = passwordHash;
         this.enabled = enabled;
-        this.role = role;
-        this.customer = customer;
-        this.organizer = organizer;
+        this.roleId = roleId;
+        this.customerId = customerId;
+        this.organizerId = organizerId;
         this.created = created;
         this.updated = updated;
     }
@@ -55,28 +56,28 @@ public class UserAccount {
     public static UserAccount create(
             String username,
             String passwordHash,
-            Role role,
-            Customer customer,
-            EventOrganizer organizer) {
+            RoleId roleId,
+            CustomerId customerId,
+            EventOrganizerId organizerId) {
         return UserAccount.create()
                 .setUsername(normalizeUsername(username))
                 .setPasswordHash(passwordHash)
                 .setEnabled(true)
-                .setRole(role)
-                .setCustomer(customer)
-                .setOrganizer(organizer);
+                .setRoleId(roleId)
+                .setCustomerId(customerId)
+                .setOrganizerId(organizerId);
     }
 
     //Checks whether this account is currently enabled and holds the admin role.
 
-    public boolean isEnabledAdmin() {
-        return this.enabled && this.role != null && this.role.isAdmin();
+    public boolean isEnabledAdmin(Role role) {
+        return this.enabled && role != null && role.isAdmin();
     }
 
     // Ensures this account is not the last remaining enabled admin before disabling or demoting it.
 
-    public void ensureNotLastAdmin(long enabledAdminCount) throws ProtectedRoleException {
-        if (isEnabledAdmin() && enabledAdminCount <= 1) {
+    public void ensureNotLastAdmin(Role role, long enabledAdminCount) throws ProtectedRoleException {
+        if (isEnabledAdmin(role) && enabledAdminCount <= 1) {
             throw new ProtectedRoleException("Last admin can not be disabled or given another role");
         }
     }
@@ -84,63 +85,62 @@ public class UserAccount {
     // Checks whether this account is already linked to the given customer ID.
 
     public boolean isLinkedToCustomer(CustomerId customerId) {
-        return this.customer != null && customerId != null && customerId.equals(this.customer.getId());
+        return customerId != null && customerId.equals(this.customerId);
     }
 
     //Checks whether this account is already linked to the given event organizer ID.
 
     public boolean isLinkedToOrganizer(EventOrganizerId organizerId) {
-        return this.organizer != null && organizerId != null && organizerId.equals(this.organizer.getId());
+        return organizerId != null && organizerId.equals(this.organizerId);
     }
 
-    public boolean hasPermission(Permissions permissions) {
+    public boolean hasPermission(Role role, Permissions permissions) {
         return enabled && role != null && role.hasPermission(permissions);
     }
 
-    public void changeRole(Role newRole) {
-        this.role = Objects.requireNonNull(newRole, "Role must not be null");
+    public void changeRole(RoleId newRoleId) {
+        this.roleId = Objects.requireNonNull(newRoleId, "Role must not be null");
     }
 
-    public void changeLinks(Customer newCustomer, EventOrganizer newOrganizer) {
-        this.customer = newCustomer;
-        this.organizer = newOrganizer;
+    public void changeLinks(CustomerId newCustomerId, EventOrganizerId newOrganizerId) {
+        this.customerId = newCustomerId;
+        this.organizerId = newOrganizerId;
     }
 
     public void changePasswordHash(String newPasswordHash) {
         this.passwordHash = Objects.requireNonNull(newPasswordHash, "Password can not be null");
     }
 
-    public boolean canEdit(Event event) {
-        if (hasPermission(Permissions.EDIT_ALL_EVENTS)) {
+    public boolean canEdit(Role role, Event event) {
+        if (hasPermission(role, Permissions.EDIT_ALL_EVENTS)) {
             return true;
         }
-        return hasPermission(Permissions.EDIT_OWN_EVENTS)
-                && organizer != null
-                && event.getEventOrganizer() != null
-                && organizer.getId().equals(event.getEventOrganizer().getId());
+        return hasPermission(role, Permissions.EDIT_OWN_EVENTS)
+                && organizerId != null
+                && organizerId.equals(event.getEventOrganizerId());
     }
 
     //Ensures this account is allowed to edit the given event.
 
-    public void ensureCanEdit(Event event) throws NotEventOwnerException {
-        if (!canEdit(event)) {
+    public void ensureCanEdit(Role role, Event event) throws NotEventOwnerException {
+        if (!canEdit(role, event)) {
             throw new NotEventOwnerException();
         }
     }
 
     // Checks whether this account can create events (either linked to an organizer or permitted to edit all events).
 
-    public boolean canCreateEvents() {
-        return this.organizer != null || hasPermission(Permissions.EDIT_ALL_EVENTS);
+    public boolean canCreateEvents(Role role) {
+        return this.organizerId != null || hasPermission(role, Permissions.EDIT_ALL_EVENTS);
     }
 
-    // Returns the customer linked to this account, or throws if no customer is linked.
+    // Returns the ID of the customer linked to this account, or throws if no customer is linked.
 
-    public Customer requireCustomer() throws CustomerNotFoundException {
-        if (this.customer == null) {
+    public CustomerId requireCustomerId() throws CustomerNotFoundException {
+        if (this.customerId == null) {
             throw new CustomerNotFoundException("Your account is not linked to a customer");
         }
-        return this.customer;
+        return this.customerId;
     }
 
     public void enable() {
@@ -156,22 +156,22 @@ public class UserAccount {
 
     // Checks whether this account may view and edit events across all organizers.
 
-    public boolean canEditAllEvents() {
-        return hasPermission(Permissions.EDIT_ALL_EVENTS);
+    public boolean canEditAllEvents(Role role) {
+        return hasPermission(role, Permissions.EDIT_ALL_EVENTS);
     }
 
     // Resolves which organizer applies when this account creates a new event.
      //Accounts with EDIT_ALL_EVENTS may choose any organizer; others always use their linked organizer.
 
-    public EventOrganizer resolveOrganizerForEvent(EventOrganizer chosenOrganizer)
+    public EventOrganizerId resolveOrganizerIdForEvent(Role role, EventOrganizerId chosenOrganizerId)
             throws EventOrganizerNotFoundException {
-        boolean mayChoose = canEditAllEvents();
+        boolean mayChoose = canEditAllEvents(role);
 
-        if (chosenOrganizer != null && mayChoose) {
-            return chosenOrganizer;
+        if (chosenOrganizerId != null && mayChoose) {
+            return chosenOrganizerId;
         }
-        if (this.organizer != null) {
-            return this.organizer;
+        if (this.organizerId != null) {
+            return this.organizerId;
         }
         if (mayChoose) {
             throw new EventOrganizerNotFoundException("Please choose an organizer");
@@ -215,30 +215,30 @@ public class UserAccount {
         return this;
     }
 
-    public Role getRole() {
-        return role;
+    public RoleId getRoleId() {
+        return roleId;
     }
 
-    public UserAccount setRole(Role role) {
-        this.role = role;
+    public UserAccount setRoleId(RoleId roleId) {
+        this.roleId = roleId;
         return this;
     }
 
-    public Customer getCustomer() {
-        return customer;
+    public CustomerId getCustomerId() {
+        return customerId;
     }
 
-    public UserAccount setCustomer(Customer customer) {
-        this.customer = customer;
+    public UserAccount setCustomerId(CustomerId customerId) {
+        this.customerId = customerId;
         return this;
     }
 
-    public EventOrganizer getOrganizer() {
-        return organizer;
+    public EventOrganizerId getOrganizerId() {
+        return organizerId;
     }
 
-    public UserAccount setOrganizer(EventOrganizer organizer) {
-        this.organizer = organizer;
+    public UserAccount setOrganizerId(EventOrganizerId organizerId) {
+        this.organizerId = organizerId;
         return this;
     }
 

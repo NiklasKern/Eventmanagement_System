@@ -41,9 +41,8 @@ public class InvoiceItem {
         this.updated = updated;
     }
 
-    public static InvoiceItem forBooking(EventBooking booking) {
-        EventDate date = booking.getEventDate();
-        Event event = date.getEvent();
+    public static InvoiceItem forBooking(EventBooking booking, Event event) {
+        EventDate date = event.resolveDateOrPlaceholder(booking.getEventDateId());
         String description = date.getStartTime() == null || date.getEndTime() == null
                 ? event.getName()
                 : event.getName() + " (" + date.getStartTime().format(DATE_FORMAT)

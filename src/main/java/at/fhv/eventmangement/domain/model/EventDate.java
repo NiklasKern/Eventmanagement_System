@@ -1,14 +1,12 @@
 package at.fhv.eventmangement.domain.model;
 
 import at.fhv.eventmangement.domain.IDs.EventDateId;
-import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.exceptions.EventDateHasBookingsException;
 import at.fhv.eventmangement.domain.exceptions.MaxParticipantsBelowBookedPlacesException;
 import java.time.LocalDateTime;
 
 public class EventDate {
     private EventDateId id;
-    private Event event;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private LocalDateTime created;
@@ -21,9 +19,8 @@ public class EventDate {
     public EventDate(){
     }
 
-    public EventDate(EventDateId id, Event event, LocalDateTime startTime, LocalDateTime endTime, LocalDateTime created, LocalDateTime updated) {
+    public EventDate(EventDateId id, LocalDateTime startTime, LocalDateTime endTime, LocalDateTime created, LocalDateTime updated) {
         this.id = id;
-        this.event = event;
         this.startTime = startTime;
         this.endTime = endTime;
         this.created = created;
@@ -45,15 +42,6 @@ public class EventDate {
 
     public EventDate setId(EventDateId id) {
         this.id = id;
-        return this;
-    }
-
-    public Event getEvent() {
-        return event;
-    }
-
-    public EventDate setEvent(Event event) {
-        this.event = event;
         return this;
     }
 
@@ -84,12 +72,6 @@ public class EventDate {
         return this;
     }
 
-    /**
-     * Checks whether this event date belongs to the given event ID
-     */
-    public boolean belongsTo(EventId eventId) {
-        return this.event != null && eventId != null && eventId.equals(this.event.getId());
-    }
     /**
      * Checks whether this event date starts after the given reference time
      */

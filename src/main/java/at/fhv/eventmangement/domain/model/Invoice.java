@@ -54,10 +54,10 @@ public class Invoice {
         return invoice;
     }
 
-    public static Invoice createInterimFor(EventBooking booking) {
-        return createInterim(booking.getPaymentMethod(), List.of(InvoiceItem.forBooking(booking)))
+    public static Invoice createInterimFor(EventBooking booking, Event event, Customer customer) {
+        return createInterim(booking.getPaymentMethod(), List.of(InvoiceItem.forBooking(booking, event)))
                 .setBookingId(booking.getId())
-                .setContactInfo(booking.getCustomer() == null ? null : booking.getCustomer().getContactInfo());
+                .setContactInfo(customer == null ? null : customer.getContactInfo());
     }
 
     // no Items list so that customer can only change contact info and payment method

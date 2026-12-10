@@ -3,6 +3,8 @@ package at.fhv.eventmangement.domain.model;
 import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.IDs.EventBookingId;
 import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.exceptions.EventDateNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.EventNotBookableException;
 import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
 
@@ -15,8 +17,9 @@ import java.util.List;
 public class EventBooking {
     private EventBookingId id;
     private String bookingNumber;
-    private Customer customer;
-    private EventDate eventDate;
+    private CustomerId customerId;
+    private EventId eventId;
+    private EventDateId eventDateId;
     private EventBookingType eventBookingType;
     private Integer places;
     private BigDecimal price;
@@ -35,7 +38,7 @@ public class EventBooking {
     public EventBooking(){
     }
 
-    public EventBooking(LocalDateTime updated, LocalDateTime created, List<EventParticipant> eventParticipants, EventBookingStatus eventBookingStatus, LocalDate cancellationDate, LocalDate optionDate, PaymentMethod paymentMethod, BigDecimal price, Integer places, EventBookingType eventBookingType, EventDate eventDate, Customer customer, String bookingNumber, EventBookingId id) {
+    public EventBooking(LocalDateTime updated, LocalDateTime created, List<EventParticipant> eventParticipants, EventBookingStatus eventBookingStatus, LocalDate cancellationDate, LocalDate optionDate, PaymentMethod paymentMethod, BigDecimal price, Integer places, EventBookingType eventBookingType, EventId eventId, EventDateId eventDateId, CustomerId customerId, String bookingNumber, EventBookingId id) {
         this.updated = updated;
         this.created = created;
         this.eventParticipants = eventParticipants;
@@ -46,8 +49,9 @@ public class EventBooking {
         this.price = price;
         this.places = places;
         this.eventBookingType = eventBookingType;
-        this.eventDate = eventDate;
-        this.customer = customer;
+        this.eventId = eventId;
+        this.eventDateId = eventDateId;
+        this.customerId = customerId;
         this.bookingNumber = bookingNumber;
         this.id = id;
     }
@@ -79,21 +83,30 @@ public class EventBooking {
         return this;
     }
 
-    public Customer getCustomer() {
-        return customer;
+    public CustomerId getCustomerId() {
+        return customerId;
     }
 
-    public EventBooking setCustomer(Customer customer) {
-        this.customer = customer;
+    public EventBooking setCustomerId(CustomerId customerId) {
+        this.customerId = customerId;
         return this;
     }
 
-    public EventDate getEventDate() {
-        return eventDate;
+    public EventId getEventId() {
+        return eventId;
     }
 
-    public EventBooking setEventDate(EventDate eventDate) {
-        this.eventDate = eventDate;
+    public EventBooking setEventId(EventId eventId) {
+        this.eventId = eventId;
+        return this;
+    }
+
+    public EventDateId getEventDateId() {
+        return eventDateId;
+    }
+
+    public EventBooking setEventDateId(EventDateId eventDateId) {
+        this.eventDateId = eventDateId;
         return this;
     }
 
@@ -188,15 +201,16 @@ public class EventBooking {
      */
     public static EventBooking create(
             String bookingNumber,
-            EventDate eventDate,
-            Customer customer,
+            Event event,
+            EventDateId eventDateId,
+            CustomerId customerId,
             EventBookingType bookingType,
             Integer requestedPlaces,
             int alreadyBookedPlaces,
             PaymentMethod paymentMethod)
-            throws EventNotBookableException, NotEnoughPlacesException {
+            throws EventDateNotFoundException, EventNotBookableException, NotEnoughPlacesException {
 
-        Event event = eventDate.getEvent();
+        EventDate eventDate = event.resolveDateOrThrow(eventDateId);
         event.ensureBookable();
 
         // Only group bookings choose the number of places
@@ -205,8 +219,9 @@ public class EventBooking {
 
         return EventBooking.create()
                 .setBookingNumber(bookingNumber)
-                .setEventDate(eventDate)
-                .setCustomer(customer)
+                .setEventId(event.getId())
+                .setEventDateId(eventDate.getId())
+                .setCustomerId(customerId)
                 .setEventBookingType(bookingType)
                 .setPlaces(effectivePlaces)
                 .setPrice(event.calculatePrice(effectivePlaces))
@@ -227,7 +242,7 @@ public class EventBooking {
      * Checks whether this booking belongs to the given customer ID.
      */
     public boolean belongsTo(CustomerId customerId) {
-        return this.customer != null && customerId != null && customerId.equals(this.customer.getId());
+        return customerId != null && customerId.equals(this.customerId);
     }
 
     /**
@@ -241,8 +256,8 @@ public class EventBooking {
     /**
      * Checks whether this booking is active and scheduled to start after the given reference time.
      */
-    public boolean isUpcoming(LocalDateTime referenceTime) {
-        return isActive() && this.eventDate != null && this.eventDate.startsAfter(referenceTime);
+    public boolean isUpcoming(EventDate eventDate, LocalDateTime referenceTime) {
+        return isActive() && eventDate != null && eventDate.startsAfter(referenceTime);
     }
 
     /**
@@ -251,18 +266,18 @@ public class EventBooking {
     public static EventBooking createPreview(
             Event event,
             EventDateId eventDateId,
-            Customer customer,
+            CustomerId customerId,
             EventBookingType bookingType,
             Integer requestedPlaces,
             PaymentMethod paymentMethod) {
 
         int places = bookingType == EventBookingType.GROUP
                 && requestedPlaces != null && requestedPlaces > 0 ? requestedPlaces : 1;
-        EventDate date = event.resolveDateOrPlaceholder(eventDateId);
 
         return EventBooking.create()
-                .setCustomer(customer)
-                .setEventDate(date)
+                .setCustomerId(customerId)
+                .setEventId(event.getId())
+                .setEventDateId(eventDateId)
                 .setEventBookingType(bookingType)
                 .setPlaces(places)
                 .setPaymentMethod(paymentMethod);
