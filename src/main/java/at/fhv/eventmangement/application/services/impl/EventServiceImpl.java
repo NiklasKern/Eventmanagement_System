@@ -36,6 +36,7 @@ public class EventServiceImpl implements EventService {
     private final EventCancelTransaction eventCancelTransaction;
     private final NotificationService notificationService;
     private final UserAccountRepository userAccountRepository;
+    private final RoleRepository roleRepository;
 
     private final EventMapper eventMapper;
 
@@ -46,6 +47,7 @@ public class EventServiceImpl implements EventService {
                             EventCancelTransaction eventCancelTransaction,
                             NotificationService notificationService,
                             UserAccountRepository userAccountRepository,
+                            RoleRepository roleRepository,
                             EventMapper eventMapper) {
         this.eventRepository = eventRepository;
         this.eventCategoryRepository = eventCategoryRepository;
@@ -54,12 +56,13 @@ public class EventServiceImpl implements EventService {
         this.eventCancelTransaction = eventCancelTransaction;
         this.notificationService = notificationService;
         this.userAccountRepository = userAccountRepository;
+        this.roleRepository = roleRepository;
         this.eventMapper = eventMapper;
     }
 
     @Override
     public EventDto getEventById(EventId id) throws EventNotFoundException {
-        return eventMapper.toDto(eventRepository.findById(id)
+        return toEventDto(eventRepository.findById(id)
                 .orElseThrow(EventNotFoundException::new));
     }
 
@@ -82,17 +85,17 @@ public class EventServiceImpl implements EventService {
                 .map(customer -> customer.getContactInfo().getName())
                 .toList();
 
-        return new EventUpdateResultDto(eventMapper.toDto(saved), notified);
+        return new EventUpdateResultDto(toEventDto(saved), notified);
     }
 
     @Override
     public List<EventDto> getActiveEvents() {
-        return eventRepository.findByEventStatus(EventStatus.ACTIVE).stream().map(eventMapper::toDto).toList();
+        return eventRepository.findByEventStatus(EventStatus.ACTIVE).stream().map(this::toEventDto).toList();
     }
 
     @Override
     public List<EventDto> getAllEvents() {
-        return eventRepository.findAll().stream().map(eventMapper::toDto).toList();
+        return eventRepository.findAll().stream().map(this::toEventDto).toList();
     }
 
     @Override
@@ -108,7 +111,7 @@ public class EventServiceImpl implements EventService {
                 .findById(new EventCategoryId(eventForm.getEventCategoryId()))
                 .orElseThrow(EventCategoryNotFoundException::new);
 
-        EventOrganizer organizer = organizerFor(account(username), eventForm.getEventOrganizerId() == null ? null : new EventOrganizerId(eventForm.getEventOrganizerId()));
+        EventOrganizerId organizerId = organizerIdFor(account(username), eventForm.getEventOrganizerId() == null ? null : new EventOrganizerId(eventForm.getEventOrganizerId()));
 
         Event event = Event.create(
                 eventForm.getName(),
@@ -117,15 +120,15 @@ public class EventServiceImpl implements EventService {
                 eventForm.getPrice(),
                 eventForm.getMinParticipants(),
                 eventForm.getMaxParticipants(),
-                category,
-                organizer
+                category.getId(),
+                organizerId
         );
 
         for (EventDateForm eventDateForm : eventForm.getEventDates()) {
             event.addDate(eventDateForm.getStartTime(), eventDateForm.getEndTime());
         }
 
-        return eventMapper.toDto(eventRepository.save(event));
+        return toEventDto(eventRepository.save(event));
     }
 
     @Override
@@ -146,24 +149,24 @@ public class EventServiceImpl implements EventService {
                 .toList();
 
         // return rsult to controller
-        return new EventUpdateResultDto(eventMapper.toDto(saved), notified);
+        return new EventUpdateResultDto(toEventDto(saved), notified);
     }
 
     @Override
     public List<EventDto> searchEvents(EventSearchForm searchForm) {
-        return eventRepository.search(toCriteria(searchForm)).stream().map(eventMapper::toDto).toList();
+        return eventRepository.search(toCriteria(searchForm)).stream().map(this::toEventDto).toList();
     }
 
     // Organizer list: everything with EDIT_ALL_EVENTS, otherwise only the events of the own organizer
     @Override
     public List<EventDto> getManagedEvents(String username) {
         UserAccount account = account(username);
-        if (account.canEditAllEvents()) {
+        if (account.canEditAllEvents(roleOf(account))) {
             return getAllEvents();
         }
-        if (account.getOrganizer() != null) {
-            return eventRepository.findByEventOrganizerId(account.getOrganizer().getId())
-                    .stream().map(eventMapper::toDto).toList();
+        if (account.getOrganizerId() != null) {
+            return eventRepository.findByEventOrganizerId(account.getOrganizerId())
+                    .stream().map(this::toEventDto).toList();
         }
         return List.of();
     }
@@ -173,14 +176,14 @@ public class EventServiceImpl implements EventService {
     @Override
     public boolean canCreateEvents(String username) {
         return userAccountRepository.findByUsername(username)
-                .map(UserAccount::canCreateEvents)
+                .map(account -> account.canCreateEvents(roleOf(account)))
                 .orElse(false);
     }
 
     // Edit form: only open it if the user may save it afterwards
     @Override
     public EventDto getEventForEdit(EventId id, String username) throws EventNotFoundException, NotEventOwnerException {
-        return eventMapper.toDto(editableEvent(id, username));
+        return toEventDto(editableEvent(id, username));
     }
 
     @Override
@@ -213,19 +216,33 @@ public class EventServiceImpl implements EventService {
     // Loads the event and checks that the user may change it
     private Event editableEvent(EventId id, String username) throws EventNotFoundException, NotEventOwnerException {
         Event event = eventRepository.findById(id).orElseThrow(EventNotFoundException::new);
-        account(username).ensureCanEdit(event);
+        UserAccount account = account(username);
+        account.ensureCanEdit(roleOf(account), event);
         return event;
     }
     // Providers always create for their own organizer.
     // Users with EDIT_ALL_EVENTS (Event Management, Admin) may choose one in the form.
-    private EventOrganizer organizerFor(UserAccount account, EventOrganizerId chosenOrganizerId)
+    private EventOrganizerId organizerIdFor(UserAccount account, EventOrganizerId chosenOrganizerId)
             throws EventOrganizerNotFoundException {
-        EventOrganizer chosen = null;
-        if (chosenOrganizerId != null && account.canEditAllEvents()) {
+        Role role = roleOf(account);
+        EventOrganizerId chosen = null;
+        if (chosenOrganizerId != null && account.canEditAllEvents(role)) {
             chosen = eventOrganizerRepository.findById(chosenOrganizerId)
-                    .orElseThrow(EventOrganizerNotFoundException::new);
+                    .orElseThrow(EventOrganizerNotFoundException::new)
+                    .getId();
         }
-        return account.resolveOrganizerForEvent(chosen);
+        return account.resolveOrganizerIdForEvent(role, chosen);
+    }
+
+    private Role roleOf(UserAccount account) {
+        return roleRepository.findById(account.getRoleId())
+                .orElseThrow(() -> new IllegalStateException("No role for account " + account.getUsername()));
+    }
+
+    private EventDto toEventDto(Event event) {
+        return eventMapper.toDto(event,
+                eventCategoryRepository.findById(event.getEventCategoryId()).orElse(null),
+                eventOrganizerRepository.findById(event.getEventOrganizerId()).orElse(null));
     }
 
     private static String blankToNull(String text) {

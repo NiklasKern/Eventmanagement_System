@@ -7,6 +7,7 @@ import at.fhv.eventmangement.domain.exceptions.EventNotFoundException;
 import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.model.Event;
 import at.fhv.eventmangement.domain.model.EventBooking;
+import at.fhv.eventmangement.domain.repositories.CustomerRepository;
 import at.fhv.eventmangement.domain.repositories.EventBookingRepository;
 import at.fhv.eventmangement.domain.repositories.EventRepository;
 import org.springframework.stereotype.Component;
@@ -24,11 +25,14 @@ class EventCancelTransaction {
 
     private final EventRepository eventRepository;
     private final EventBookingRepository eventBookingRepository;
+    private final CustomerRepository customerRepository;
 
     EventCancelTransaction(EventRepository eventRepository,
-                           EventBookingRepository eventBookingRepository) {
+                           EventBookingRepository eventBookingRepository,
+                           CustomerRepository customerRepository) {
         this.eventRepository = eventRepository;
         this.eventBookingRepository = eventBookingRepository;
+        this.customerRepository = customerRepository;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -44,8 +48,9 @@ class EventCancelTransaction {
         for (EventBooking booking : activeBookings) {
             booking.cancel();
             eventBookingRepository.save(booking);
-            if (booking.getCustomer() != null) {
-                customers.putIfAbsent(booking.getCustomer().getId(), booking.getCustomer());
+            if (booking.getCustomerId() != null) {
+                customerRepository.findById(booking.getCustomerId())
+                        .ifPresent(customer -> customers.putIfAbsent(customer.getId(), customer));
             }
         }
 

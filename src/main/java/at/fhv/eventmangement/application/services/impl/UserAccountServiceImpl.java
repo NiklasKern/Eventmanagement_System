@@ -60,12 +60,12 @@ public class UserAccountServiceImpl implements UserAccountService {
 
     @Override
     public List<UserAccountDto> getAllAccounts() {
-        return userAccountRepository.findAll().stream().map(userAccountMapper::toDto).toList();
+        return userAccountRepository.findAll().stream().map(this::toAccountDto).toList();
     }
 
     @Override
     public UserAccountDto getAccount(UserAccountId id) throws UserAccountNotFoundException {
-        return userAccountMapper.toDto(findAccount(id));
+        return toAccountDto(findAccount(id));
     }
 
     @Override
@@ -82,18 +82,18 @@ public class UserAccountServiceImpl implements UserAccountService {
         Role role = roleRepository.findById(new RoleId(form.getRoleId())).orElseThrow(RoleNotFoundException::new);
 
         // new account → nothing is linked yet
-        Customer customer = linkableCustomer(form.getCustomerId() == null ? null : new CustomerId(form.getCustomerId()), null);
-        EventOrganizer organizer = linkableOrganizer(form.getOrganizerId() == null ? null : new EventOrganizerId(form.getOrganizerId()), null);
+        CustomerId customerId = linkableCustomerId(form.getCustomerId() == null ? null : new CustomerId(form.getCustomerId()), null);
+        EventOrganizerId organizerId = linkableOrganizerId(form.getOrganizerId() == null ? null : new EventOrganizerId(form.getOrganizerId()), null);
 
         UserAccount account = UserAccount.create(
                 username,
                 passwordHasher.hash(form.getPassword()),
-                role,
-                customer,
-                organizer
+                role.getId(),
+                customerId,
+                organizerId
         );
 
-        return userAccountMapper.toDto(userAccountRepository.save(account));
+        return userAccountMapper.toDto(userAccountRepository.save(account), role);
     }
 
     @Override
@@ -105,13 +105,13 @@ public class UserAccountServiceImpl implements UserAccountService {
         if (!newRole.isAdmin()) {
             ensureNotLastAdmin(account);
         }
-        account.changeRole(newRole);
+        account.changeRole(newRole.getId());
         UserAccount saved = userAccountRepository.save(account);
 
         // logged-in user gets the permissions of the new role on the next request, no new login needed
         sessionPermissionUpdater.updatePermissions(account.getUsername(), newRole.getPermissions());
 
-        return userAccountMapper.toDto(saved);
+        return userAccountMapper.toDto(saved, newRole);
     }
 
     // Links are read from the database on every request, so the user does not need to log in again
@@ -122,11 +122,11 @@ public class UserAccountServiceImpl implements UserAccountService {
             EventOrganizerNotFoundException, AccountAlreadyLinkedException {
         UserAccount account = findAccount(accountId);
 
-        Customer customer = linkableCustomer(customerId, account);
-        EventOrganizer organizer = linkableOrganizer(organizerId, account);
+        CustomerId linkedCustomerId = linkableCustomerId(customerId, account);
+        EventOrganizerId linkedOrganizerId = linkableOrganizerId(organizerId, account);
 
-        account.changeLinks(customer, organizer);
-        return userAccountMapper.toDto(userAccountRepository.save(account));
+        account.changeLinks(linkedCustomerId, linkedOrganizerId);
+        return toAccountDto(userAccountRepository.save(account));
     }
 
     @Override
@@ -161,7 +161,7 @@ public class UserAccountServiceImpl implements UserAccountService {
     }
 
     // Customer to link (null = no customer). A customer can only belong to one account
-    private Customer linkableCustomer(CustomerId customerId, UserAccount existingAccount)
+    private CustomerId linkableCustomerId(CustomerId customerId, UserAccount existingAccount)
             throws CustomerNotFoundException, AccountAlreadyLinkedException {
         if (customerId == null) {
             return null;
@@ -172,11 +172,11 @@ public class UserAccountServiceImpl implements UserAccountService {
         if (!alreadyLinkedToThisAccount && userAccountRepository.existsByCustomerId(customerId)) {
             throw new AccountAlreadyLinkedException("This customer is already linked to another account");
         }
-        return customer;
+        return customer.getId();
     }
 
     // Same for organizers
-    private EventOrganizer linkableOrganizer(EventOrganizerId organizerId, UserAccount existingAccount)
+    private EventOrganizerId linkableOrganizerId(EventOrganizerId organizerId, UserAccount existingAccount)
             throws EventOrganizerNotFoundException, AccountAlreadyLinkedException {
         if (organizerId == null) {
             return null;
@@ -188,14 +188,24 @@ public class UserAccountServiceImpl implements UserAccountService {
         if (!alreadyLinkedToThisAccount && userAccountRepository.existsByOrganizerId(organizerId)) {
             throw new AccountAlreadyLinkedException("This event organizer is already linked to another account");
         }
-        return organizer;
+        return organizer.getId();
     }
 
     private void ensureNotLastAdmin(UserAccount account) throws ProtectedRoleException {
-        if (account.isEnabledAdmin()) {
-            long enabledAdmins = userAccountRepository.countEnabledByRoleId(account.getRole().getId());
-            account.ensureNotLastAdmin(enabledAdmins);
+        Role role = roleOf(account);
+        if (account.isEnabledAdmin(role)) {
+            long enabledAdmins = userAccountRepository.countEnabledByRoleId(role.getId());
+            account.ensureNotLastAdmin(role, enabledAdmins);
         }
+    }
+
+    private Role roleOf(UserAccount account) {
+        return roleRepository.findById(account.getRoleId())
+                .orElseThrow(() -> new IllegalStateException("No role for account " + account.getUsername()));
+    }
+
+    private UserAccountDto toAccountDto(UserAccount account) {
+        return userAccountMapper.toDto(account, roleOf(account));
     }
 
     private UserAccount findAccount(UserAccountId id) throws UserAccountNotFoundException {

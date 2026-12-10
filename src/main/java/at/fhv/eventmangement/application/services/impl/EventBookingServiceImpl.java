@@ -2,10 +2,11 @@ package at.fhv.eventmangement.application.services.impl;
 
 import at.fhv.eventmangement.domain.IDs.EventDateId;
 import at.fhv.eventmangement.domain.IDs.EventId;
-import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.application.dto.EventBookingDto;
+import at.fhv.eventmangement.application.dto.EventParticipantDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
 import at.fhv.eventmangement.application.mappers.EventBookingMapper;
+import at.fhv.eventmangement.application.mappers.EventParticipantMapper;
 import at.fhv.eventmangement.application.services.BookingNumberGenerator;
 import at.fhv.eventmangement.application.services.EventBookingService;
 import at.fhv.eventmangement.application.services.NotificationService;
@@ -14,8 +15,9 @@ import at.fhv.eventmangement.domain.exceptions.EventDateNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.EventNotBookableException;
 import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
 import at.fhv.eventmangement.domain.model.*;
+import at.fhv.eventmangement.domain.repositories.CustomerRepository;
 import at.fhv.eventmangement.domain.repositories.EventBookingRepository;
-import at.fhv.eventmangement.domain.repositories.EventDateRepository;
+import at.fhv.eventmangement.domain.repositories.EventRepository;
 import at.fhv.eventmangement.domain.repositories.InvoiceRepository;
 import at.fhv.eventmangement.domain.repositories.UserAccountRepository;
 import org.springframework.stereotype.Service;
@@ -31,27 +33,33 @@ import java.util.Optional;
 @Service
 public class EventBookingServiceImpl implements EventBookingService {
 
-    private final EventDateRepository eventDateRepository;
+    private final EventRepository eventRepository;
     private final EventBookingRepository eventBookingRepository;
     private final UserAccountRepository userAccountRepository;
+    private final CustomerRepository customerRepository;
     private final InvoiceRepository invoiceRepository;
     private final BookingNumberGenerator bookingNumberGenerator;
     private final EventBookingMapper eventBookingMapper;
+    private final EventParticipantMapper eventParticipantMapper;
     private final NotificationService notificationService;
 
-    public EventBookingServiceImpl(EventDateRepository eventDateRepository,
+    public EventBookingServiceImpl(EventRepository eventRepository,
                                    EventBookingRepository eventBookingRepository,
                                    UserAccountRepository userAccountRepository,
+                                   CustomerRepository customerRepository,
                                    InvoiceRepository invoiceRepository,
                                    BookingNumberGenerator bookingNumberGenerator,
                                    EventBookingMapper eventBookingMapper,
+                                   EventParticipantMapper eventParticipantMapper,
                                    NotificationService notificationService) {
-        this.eventDateRepository = eventDateRepository;
+        this.eventRepository = eventRepository;
         this.eventBookingRepository = eventBookingRepository;
         this.userAccountRepository = userAccountRepository;
+        this.customerRepository = customerRepository;
         this.invoiceRepository = invoiceRepository;
         this.bookingNumberGenerator = bookingNumberGenerator;
         this.eventBookingMapper = eventBookingMapper;
+        this.eventParticipantMapper = eventParticipantMapper;
         this.notificationService = notificationService;
     }
 
@@ -60,21 +68,20 @@ public class EventBookingServiceImpl implements EventBookingService {
     public EventBookingDto book(EventId eventId, EventBookingForm form, String username)
             throws EventDateNotFoundException, EventNotBookableException, NotEnoughPlacesException, CustomerNotFoundException {
 
-        EventDate eventDate = eventDateRepository.findById(new EventDateId(form.getEventDateId()))
-                .filter(date -> date.belongsTo(eventId))
-                .orElseThrow(EventDateNotFoundException::new);
-
-        Event event = eventDate.getEvent();
+        Event event = eventRepository.findById(eventId).orElseThrow(EventDateNotFoundException::new);
+        EventDate eventDate = event.resolveDateOrThrow(new EventDateId(form.getEventDateId()));
         event.ensureBookable();
 
         int places = EventBooking.resolvePlaces(form.getEventBookingType(), form.getPlaces());
         int booked = eventBookingRepository.sumBookedPlaces(eventDate.getId());
         event.ensureEnoughPlaces(booked, places);
 
+        Customer customer = currentCustomer(username);
         EventBooking booking = EventBooking.create(
                 bookingNumberGenerator.next(),
-                eventDate,
-                currentCustomer(username),
+                event,
+                eventDate.getId(),
+                customer.getId(),
                 form.getEventBookingType(),
                 form.getPlaces(),
                 booked,
@@ -84,12 +91,12 @@ public class EventBookingServiceImpl implements EventBookingService {
         EventBooking saved = eventBookingRepository.save(booking);
 
         // Interim invoice for the check-out review
-        invoiceRepository.save(Invoice.createInterimFor(booking).setBookingId(saved.getId()));
+        invoiceRepository.save(Invoice.createInterimFor(booking, event, customer).setBookingId(saved.getId()));
 
         // Booking confirmation email (a failed email does not cancel the booking)
-        notificationService.notifyBookingConfirmed(saved.getCustomer(), saved);
+        notificationService.notifyBookingConfirmed(customer, saved, event);
 
-        return eventBookingMapper.toDto(saved);
+        return toBookingDto(saved, customer);
     }
 
     @Override
@@ -107,7 +114,7 @@ public class EventBookingServiceImpl implements EventBookingService {
     public List<EventBookingDto> getBookingsForCurrentCustomer(String username) throws CustomerNotFoundException {
         Customer customer = currentCustomer(username);
         return eventBookingRepository.findByCustomerId(customer.getId()).stream()
-                .map(eventBookingMapper::toDto)
+                .map(booking -> toBookingDto(booking, customer))
                 .toList();
     }
 
@@ -115,30 +122,51 @@ public class EventBookingServiceImpl implements EventBookingService {
     @Transactional(readOnly = true)
     public Optional<EventBookingDto> getBookingByNumber(String bookingNumber, String username)
             throws CustomerNotFoundException {
-        CustomerId customerId = currentCustomer(username).getId();
+        Customer customer = currentCustomer(username);
         return eventBookingRepository.findByBookingNumber(bookingNumber)
                 // a booking of another customer is treated like a booking that does not exist
-                .filter(booking -> booking.belongsTo(customerId))
-                .map(eventBookingMapper::toDto);
+                .filter(booking -> booking.belongsTo(customer.getId()))
+                .map(booking -> toBookingDto(booking, customer));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<EventBookingDto> getNextBookingForCurrentCustomer(String username) throws CustomerNotFoundException {
         LocalDateTime now = LocalDateTime.now();
-        return eventBookingRepository.findByCustomerId(currentCustomer(username).getId()).stream()
-                .filter(booking -> booking.isUpcoming(now))
-                .min(Comparator.comparing(booking -> booking.getEventDate().getStartTime()))
-                .map(eventBookingMapper::toDto);
+        Customer customer = currentCustomer(username);
+        return eventBookingRepository.findByCustomerId(customer.getId()).stream()
+                .filter(booking -> booking.isUpcoming(eventDateOf(booking), now))
+                .min(Comparator.comparing(booking -> eventDateOf(booking).getStartTime()))
+                .map(booking -> toBookingDto(booking, customer));
+    }
+
+    private EventBookingDto toBookingDto(EventBooking booking, Customer customer) {
+        return eventBookingMapper.toDto(booking, customer, eventDateOf(booking), participantDtosOf(booking));
+    }
+
+    private EventDate eventDateOf(EventBooking booking) {
+        return eventRepository.findById(booking.getEventId()).orElseThrow()
+                .resolveDateOrPlaceholder(booking.getEventDateId());
+    }
+
+    private List<EventParticipantDto> participantDtosOf(EventBooking booking) {
+        return booking.getEventParticipants().stream()
+                .map(participant -> eventParticipantMapper.toDto(participant, customerOf(participant)))
+                .toList();
+    }
+
+    private Customer customerOf(EventParticipant participant) {
+        if (participant.getCustomerId() == null) {
+            return null;
+        }
+        return customerRepository.findById(participant.getCustomerId()).orElse(null);
     }
 
     // The booking belongs to the customer linked to the logged-in account
     private Customer currentCustomer(String username) throws CustomerNotFoundException {
         UserAccount account = userAccountRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("No account for logged-in user " + username));
-        if (account.getCustomer() == null) {
-            throw new CustomerNotFoundException("Your account is not linked to a customer");
-        }
-        return account.getCustomer();
+        return customerRepository.findById(account.requireCustomerId())
+                .orElseThrow(CustomerNotFoundException::new);
     }
 }

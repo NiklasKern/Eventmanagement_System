@@ -15,6 +15,7 @@ import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.model.Event;
 import at.fhv.eventmangement.domain.model.EventCategory;
 import at.fhv.eventmangement.domain.model.EventDate;
+import at.fhv.eventmangement.domain.repositories.CustomerRepository;
 import at.fhv.eventmangement.domain.repositories.EventBookingRepository;
 import at.fhv.eventmangement.domain.repositories.EventCategoryRepository;
 import at.fhv.eventmangement.domain.repositories.EventRepository;
@@ -36,13 +37,16 @@ class EventUpdateTransaction {
     private final EventRepository eventRepository;
     private final EventCategoryRepository eventCategoryRepository;
     private final EventBookingRepository eventBookingRepository;
+    private final CustomerRepository customerRepository;
 
     EventUpdateTransaction(EventRepository eventRepository,
                            EventCategoryRepository eventCategoryRepository,
-                           EventBookingRepository eventBookingRepository) {
+                           EventBookingRepository eventBookingRepository,
+                           CustomerRepository customerRepository) {
         this.eventRepository = eventRepository;
         this.eventCategoryRepository = eventCategoryRepository;
         this.eventBookingRepository = eventBookingRepository;
+        this.customerRepository = customerRepository;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -89,7 +93,7 @@ class EventUpdateTransaction {
                 form.getPrice(),
                 form.getMinParticipants(),
                 form.getMaxParticipants(),
-                category,
+                category.getId(),
                 updatedDates
         );
 
@@ -98,7 +102,8 @@ class EventUpdateTransaction {
         // Every customer with an active booking, each only once
         Map<CustomerId, Customer> customers = new LinkedHashMap<>();
         eventBookingRepository.findActiveBookingsByEventId(id)
-                .forEach(b -> customers.putIfAbsent(b.getCustomer().getId(), b.getCustomer()));
+                .forEach(b -> customerRepository.findById(b.getCustomerId())
+                        .ifPresent(customer -> customers.putIfAbsent(customer.getId(), customer)));
 
         return new Result(saved, List.copyOf(customers.values()));
     }

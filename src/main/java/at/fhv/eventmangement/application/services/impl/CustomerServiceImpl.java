@@ -56,7 +56,8 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerDto getCurrentCustomer(String username) throws CustomerNotFoundException {
         UserAccount account = userAccountRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("No account for logged-in user " + username));
-        return customerMapper.toDto(account.requireCustomer());
+        return customerMapper.toDto(customerRepository.findById(account.requireCustomerId())
+                .orElseThrow(CustomerNotFoundException::new));
     }
 
     @Override
