@@ -61,8 +61,8 @@ public class EventRepositoryAdapter implements EventRepository {
     public Event save(Event event) {
         EventEntity entity = mapper.toEntity(event);
 
-        entity.setEventCategory(categoryJpa.getReferenceById(event.getEventCategory().getId().id()));
-        entity.setEventOrganizer(organizerJpa.getReferenceById(event.getEventOrganizer().getId().id()));
+        entity.setEventCategory(categoryJpa.getReferenceById(event.getEventCategoryId().id()));
+        entity.setEventOrganizer(organizerJpa.getReferenceById(event.getEventOrganizerId().id()));
         return mapper.toDomain(jpa.save(entity));
     }
 

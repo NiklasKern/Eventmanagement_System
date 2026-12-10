@@ -10,6 +10,9 @@ import java.util.UUID;
 
 @Mapper(componentModel = "spring", uses = {RoleEntityMapper.class, CustomerEntityMapper.class, EventOrganizerEntityMapper.class})
 public interface UserAccountEntityMapper {
+    @Mapping(target = "roleId", source = "role.id")
+    @Mapping(target = "customerId", source = "customer.id")
+    @Mapping(target = "organizerId", source = "organizer.id")
     UserAccount toDomain(UserAccountEntity entity);
 
     @Mapping(target = "role", ignore = true)

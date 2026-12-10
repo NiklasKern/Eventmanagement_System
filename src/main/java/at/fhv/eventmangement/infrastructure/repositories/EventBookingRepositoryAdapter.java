@@ -25,17 +25,28 @@ import java.util.Optional;
 public class EventBookingRepositoryAdapter implements EventBookingRepository {
 
     private final EventBookingJpaRepository jpa;
+    private final CustomerJpaRepository customerJpa;
+    private final EventDateJpaRepository eventDateJpa;
     private final EventBookingEntityMapper mapper;
 
-    public EventBookingRepositoryAdapter(EventBookingJpaRepository jpa, EventBookingEntityMapper mapper) {
+    public EventBookingRepositoryAdapter(EventBookingJpaRepository jpa,
+                                         CustomerJpaRepository customerJpa,
+                                         EventDateJpaRepository eventDateJpa,
+                                         EventBookingEntityMapper mapper) {
         this.jpa = jpa;
+        this.customerJpa = customerJpa;
+        this.eventDateJpa = eventDateJpa;
         this.mapper = mapper;
     }
 
     @Override
     @Transactional
     public EventBooking save(EventBooking eventBooking) {
-        return mapper.toDomain(jpa.save(mapper.toEntity(eventBooking)));
+        EventBookingEntity entity = mapper.toEntity(eventBooking);
+
+        entity.setCustomer(customerJpa.getReferenceById(eventBooking.getCustomerId().id()));
+        entity.setEventDate(eventDateJpa.getReferenceById(eventBooking.getEventDateId().id()));
+        return mapper.toDomain(jpa.save(entity));
     }
 
     @Override

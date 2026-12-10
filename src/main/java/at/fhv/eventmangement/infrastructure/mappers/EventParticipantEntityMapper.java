@@ -11,9 +11,11 @@ import java.util.UUID;
 @Mapper(componentModel = "spring", uses = {CustomerEntityMapper.class})
 public interface EventParticipantEntityMapper {
     @Mapping(target = "eventBooking", ignore = true)
+    @Mapping(target = "customerId", source = "customer.id")
     EventParticipant toDomain(EventParticipantEntity entity);
 
     @Mapping(target = "eventBooking", ignore = true)
+    @Mapping(target = "customer", ignore = true)
     EventParticipantEntity toEntity(EventParticipant domain);
 
     default UUID getUUID(EventParticipantId id){

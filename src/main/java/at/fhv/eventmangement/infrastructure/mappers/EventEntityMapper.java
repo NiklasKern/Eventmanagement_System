@@ -15,13 +15,14 @@ import java.util.UUID;
 
 @Mapper(componentModel = "spring",uses = {EventOrganizerEntityMapper.class, EventCategoryEntityMapper.class})
 public interface EventEntityMapper {
+    @Mapping(target = "eventCategoryId", source = "eventCategory.id")
+    @Mapping(target = "eventOrganizerId", source = "eventOrganizer.id")
     Event toDomain(EventEntity entity);
 
     @Mapping(target = "eventCategory", ignore = true)
     @Mapping(target = "eventOrganizer", ignore = true)
     EventEntity toEntity(Event domain);
 
-    @Mapping(target = "event", ignore = true)
     EventDate toDomain(EventDateEntity entity);
 
     @Mapping(target = "event", ignore = true)

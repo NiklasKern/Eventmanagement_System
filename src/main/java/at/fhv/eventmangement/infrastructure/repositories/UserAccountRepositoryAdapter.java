@@ -43,12 +43,12 @@ public class UserAccountRepositoryAdapter implements UserAccountRepository {
     public UserAccount save(UserAccount account) {
         UserAccountEntity entity = mapper.toEntity(account);
 
-        entity.setRole(roleJpa.getReferenceById(account.getRole().getId().id()));
-        if (account.getCustomer() != null) {
-            entity.setCustomer(customerJpa.getReferenceById(account.getCustomer().getId().id()));
+        entity.setRole(roleJpa.getReferenceById(account.getRoleId().id()));
+        if (account.getCustomerId() != null) {
+            entity.setCustomer(customerJpa.getReferenceById(account.getCustomerId().id()));
         }
-        if (account.getOrganizer() != null) {
-            entity.setOrganizer(organizerJpa.getReferenceById(account.getOrganizer().getId().id()));
+        if (account.getOrganizerId() != null) {
+            entity.setOrganizer(organizerJpa.getReferenceById(account.getOrganizerId().id()));
         }
 
         return mapper.toDomain(jpa.save(entity));
