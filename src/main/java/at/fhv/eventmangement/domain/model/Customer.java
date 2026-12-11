@@ -14,26 +14,6 @@ public class Customer {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    /**
-     * Creates a new customer with trimmed contact information.
-     */
-    public static Customer create(
-            String name,
-            String address,
-            String email,
-            String phone,
-            CustomerType customerType) {
-        return CustomerBuilder.customer()
-                .contactInfo(ContactInfoBuilder.contactInfo()
-                        .name(name != null ? name.trim() : null)
-                        .address(address != null ? address.trim() : null)
-                        .email(email != null ? email.trim() : null)
-                        .build())
-                        .phone(phone)
-                        .customerType(customerType)
-                        .build();
-    }
-
     @Builder
     public Customer(CustomerId id, ContactInfo contactInfo, String phone, CustomerType customerType, LocalDateTime created, LocalDateTime updated) {
         this.id = id;

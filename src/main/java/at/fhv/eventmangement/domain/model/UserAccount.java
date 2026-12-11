@@ -46,24 +46,6 @@ public class UserAccount {
         return username.trim().toLowerCase(Locale.ROOT);
     }
 
-    //Creates a new enabled user account with a normalized username.
-
-    public static UserAccount create(
-            String username,
-            String passwordHash,
-            RoleId roleId,
-            CustomerId customerId,
-            EventOrganizerId organizerId) {
-        return UserAccountBuilder.userAccount()
-                .username(normalizeUsername(username))
-                .passwordHash(passwordHash)
-                .enabled(true)
-                .roleId(roleId)
-                .customerId(customerId)
-                .organizerId(organizerId)
-                .build();
-    }
-
     //Checks whether this account is currently enabled and holds the admin role.
 
     public boolean isEnabledAdmin(Role role) {

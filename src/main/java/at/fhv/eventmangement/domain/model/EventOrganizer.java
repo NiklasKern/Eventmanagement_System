@@ -11,18 +11,6 @@ public class EventOrganizer {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    // Creates a new event organizer with trimmed contact information.
-
-    public static EventOrganizer create(String name, String address, String email) {
-        return EventOrganizerBuilder.eventOrganizer()
-                .contactInfo(ContactInfoBuilder.contactInfo()
-                        .name(name != null ? name.trim() : null)
-                        .address(address != null ? address.trim() : null)
-                        .email(email != null ? email.trim() : null)
-                        .build())
-                .build();
-    }
-
     @Builder
     public EventOrganizer(EventOrganizerId id, ContactInfo contactInfo, LocalDateTime created, LocalDateTime updated) {
         this.id = id;

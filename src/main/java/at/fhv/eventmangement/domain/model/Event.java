@@ -108,31 +108,6 @@ public class Event {
     }
 
     /**
-     * Creates a new active event with its initial details.
-     */
-    public static Event create(
-            String name,
-            String description,
-            String location,
-            BigDecimal price,
-            int minParticipants,
-            int maxParticipants,
-            EventCategoryId categoryId,
-            EventOrganizerId organizerId) {
-        return EventBuilder.event()
-                .name(name)
-                .description(description != null ? description : "")
-                .location(location)
-                .price(price)
-                .minParticipants(minParticipants)
-                .maxParticipants(maxParticipants)
-                .eventStatus(EventStatus.ACTIVE)
-                .eventCategoryId(categoryId)
-                .eventOrganizerId(organizerId)
-                .build();
-    }
-
-    /**
      * Creates and adds a new scheduled date to this event.
      */
     public EventDate addDate(LocalDateTime startTime, LocalDateTime endTime) {

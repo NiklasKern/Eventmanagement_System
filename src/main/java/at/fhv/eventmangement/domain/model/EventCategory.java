@@ -11,14 +11,6 @@ public class EventCategory {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    //Creates a new event category with a trimmed name.
-
-    public static EventCategory create(String categoryName) {
-        return EventCategoryBuilder.eventCategory()
-                .categoryName(categoryName != null ? categoryName.trim() : null)
-                .build();
-    }
-
     @Builder
     public EventCategory(EventCategoryId id, String categoryName, LocalDateTime created, LocalDateTime updated) {
         this.id = id;
