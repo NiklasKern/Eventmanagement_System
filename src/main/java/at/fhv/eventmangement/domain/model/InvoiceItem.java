@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import at.fhv.eventmangement.domain.IDs.InvoiceId;
+import org.jilt.Builder;
 
 public class InvoiceItem {
     public static final int STANDARD_VAT_RATE = 20;
@@ -23,13 +24,7 @@ public class InvoiceItem {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    public InvoiceItem create(){
-        return new InvoiceItem();
-    }
-
-    public InvoiceItem() {
-    }
-
+    @Builder
     public InvoiceItem(Integer vatRate, InvoiceItemId id, InvoiceId invoiceId, String description, Integer quantity, BigDecimal unitPrice, LocalDateTime created, LocalDateTime updated) {
         this.vatRate = vatRate;
         this.id = id;
@@ -51,83 +46,44 @@ public class InvoiceItem {
     }
 
     public static InvoiceItem withStandardVat(String description, int quantity, BigDecimal unitPrice) {
-        return new InvoiceItem()
-                .setDescription(description)
-                .setQuantity(quantity)
-                .setUnitPrice(unitPrice)
-                .setVatRate(STANDARD_VAT_RATE);
+        return InvoiceItemBuilder.invoiceItem()
+                .description(description)
+                .quantity(quantity)
+                .unitPrice(unitPrice)
+                .vatRate(STANDARD_VAT_RATE)
+                .build();
     }
 
     public InvoiceItemId getId() {
         return id;
     }
 
-    public InvoiceItem setId(InvoiceItemId id) {
-        this.id = id;
-        return this;
-    }
-
     public InvoiceId getInvoiceId() {
         return invoiceId;
-    }
-
-    public InvoiceItem setInvoiceId(InvoiceId invoiceId) {
-        this.invoiceId = invoiceId;
-        return this;
     }
 
     public String getDescription() {
         return description;
     }
 
-    public InvoiceItem setDescription(String description) {
-        this.description = description;
-        return this;
-    }
-
     public Integer getQuantity() {
         return quantity;
-    }
-
-    public InvoiceItem setQuantity(Integer quantity) {
-        this.quantity = quantity;
-        return this;
     }
 
     public BigDecimal getUnitPrice() {
         return unitPrice;
     }
 
-    public InvoiceItem setUnitPrice(BigDecimal unitPrice) {
-        this.unitPrice = unitPrice;
-        return this;
-    }
-
     public Integer getVatRate() {
         return vatRate;
-    }
-
-    public InvoiceItem setVatRate(Integer vatRate) {
-        this.vatRate = vatRate;
-        return this;
     }
 
     public LocalDateTime getCreated() {
         return created;
     }
 
-    public InvoiceItem setCreated(LocalDateTime created) {
-        this.created = created;
-        return this;
-    }
-
     public LocalDateTime getUpdated() {
         return updated;
-    }
-
-    public InvoiceItem setUpdated(LocalDateTime updated) {
-        this.updated = updated;
-        return this;
     }
 
     public BigDecimal getNetAmount() {

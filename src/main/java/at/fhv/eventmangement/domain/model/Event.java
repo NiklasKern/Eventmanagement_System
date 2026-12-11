@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.jilt.Builder;
 
 public class Event {
     private EventId id;
@@ -30,17 +31,11 @@ public class Event {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    public static Event create() {
-            return new Event();
-    }
-
-    public Event() {
-    }
-
+    @Builder
     public Event(LocalDateTime updated, LocalDateTime created, List<EventDate> eventDates, EventOrganizerId eventOrganizerId, EventCategoryId eventCategoryId, EventStatus eventStatus, int maxParticipants, int minParticipants, BigDecimal price, String location, String description, String name, EventId id) {
         this.updated = updated;
         this.created = created;
-        this.eventDates = eventDates;
+        this.eventDates = eventDates != null ? eventDates : new ArrayList<>();
         this.eventOrganizerId = eventOrganizerId;
         this.eventCategoryId = eventCategoryId;
         this.eventStatus = eventStatus;
@@ -57,117 +52,52 @@ public class Event {
         return id;
     }
 
-    public Event setId(EventId id) {
-        this.id = id;
-        return this;
-    }
-
     public String getName() {
         return name;
-    }
-
-    public Event setName(String name) {
-        this.name = name;
-        return this;
     }
 
     public String getDescription() {
         return description;
     }
 
-    public Event setDescription(String description) {
-        this.description = description;
-        return this;
-    }
-
     public String getLocation() {
         return location;
-    }
-
-    public Event setLocation(String location) {
-        this.location = location;
-        return this;
     }
 
     public BigDecimal getPrice() {
         return price;
     }
 
-    public Event setPrice(BigDecimal price) {
-        this.price = price;
-        return this;
-    }
-
     public int getMinParticipants() {
         return minParticipants;
-    }
-
-    public Event setMinParticipants(int minParticipants) {
-        this.minParticipants = minParticipants;
-        return this;
     }
 
     public int getMaxParticipants() {
         return maxParticipants;
     }
 
-    public Event setMaxParticipants(int maxParticipants) {
-        this.maxParticipants = maxParticipants;
-        return this;
-    }
-
     public EventStatus getEventStatus() {
         return eventStatus;
-    }
-
-    public Event setEventStatus(EventStatus eventStatus) {
-        this.eventStatus = eventStatus;
-        return this;
     }
 
     public EventCategoryId getEventCategoryId() {
         return eventCategoryId;
     }
 
-    public Event setEventCategoryId(EventCategoryId eventCategoryId) {
-        this.eventCategoryId = eventCategoryId;
-        return this;
-    }
-
     public EventOrganizerId getEventOrganizerId() {
         return eventOrganizerId;
-    }
-
-    public Event setEventOrganizerId(EventOrganizerId eventOrganizerId) {
-        this.eventOrganizerId = eventOrganizerId;
-        return this;
     }
 
     public List<EventDate> getEventDates() {
         return eventDates;
     }
 
-    public Event setEventDates(List<EventDate> eventDates) {
-        this.eventDates = eventDates;
-        return this;
-    }
-
     public LocalDateTime getCreated() {
         return created;
     }
 
-    public Event setCreated(LocalDateTime created) {
-        this.created = created;
-        return this;
-    }
-
     public LocalDateTime getUpdated() {
         return updated;
-    }
-
-    public Event setUpdated(LocalDateTime updated) {
-        this.updated = updated;
-        return this;
     }
 
     public void cancel() throws EventAlreadyCancelledException {
@@ -189,16 +119,17 @@ public class Event {
             int maxParticipants,
             EventCategoryId categoryId,
             EventOrganizerId organizerId) {
-        return Event.create()
-                .setName(name)
-                .setDescription(description != null ? description : "")
-                .setLocation(location)
-                .setPrice(price)
-                .setMinParticipants(minParticipants)
-                .setMaxParticipants(maxParticipants)
-                .setEventStatus(EventStatus.ACTIVE)
-                .setEventCategoryId(categoryId)
-                .setEventOrganizerId(organizerId);
+        return EventBuilder.event()
+                .name(name)
+                .description(description != null ? description : "")
+                .location(location)
+                .price(price)
+                .minParticipants(minParticipants)
+                .maxParticipants(maxParticipants)
+                .eventStatus(EventStatus.ACTIVE)
+                .eventCategoryId(categoryId)
+                .eventOrganizerId(organizerId)
+                .build();
     }
 
     /**
@@ -243,9 +174,10 @@ public class Event {
     //Creates a new event date for this event.
 
     public EventDate createDate(LocalDateTime startTime, LocalDateTime endTime) {
-        return EventDate.create()
-                .setStartTime(startTime)
-                .setEndTime(endTime);
+        return EventDateBuilder.eventDate()
+                .startTime(startTime)
+                .endTime(endTime)
+                .build();
     }
 
     //Updates the event's details and replaces its scheduled dates.
@@ -277,7 +209,7 @@ public class Event {
     // Finds the event date matching the given ID, or returns an unsaved placeholder date.
 
     public EventDate resolveDateOrPlaceholder(EventDateId eventDateId) {
-        return findDate(eventDateId).orElseGet(EventDate::create);
+        return findDate(eventDateId).orElseGet(() -> EventDateBuilder.eventDate().build());
     }
 
     private Optional<EventDate> findDate(EventDateId eventDateId) {

@@ -12,6 +12,7 @@ import at.fhv.eventmangement.domain.exceptions.EventOrganizerNotFoundException;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Objects;
+import org.jilt.Builder;
 
 public class UserAccount {
     private UserAccountId id;
@@ -26,13 +27,7 @@ public class UserAccount {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    public static UserAccount create(){
-        return new UserAccount();
-    }
-
-    public UserAccount(){
-    }
-
+    @Builder
     public UserAccount(UserAccountId id, String username, String passwordHash, boolean enabled, RoleId roleId, CustomerId customerId, EventOrganizerId organizerId, LocalDateTime created, LocalDateTime updated) {
         this.id = id;
         this.username = username;
@@ -59,13 +54,14 @@ public class UserAccount {
             RoleId roleId,
             CustomerId customerId,
             EventOrganizerId organizerId) {
-        return UserAccount.create()
-                .setUsername(normalizeUsername(username))
-                .setPasswordHash(passwordHash)
-                .setEnabled(true)
-                .setRoleId(roleId)
-                .setCustomerId(customerId)
-                .setOrganizerId(organizerId);
+        return UserAccountBuilder.userAccount()
+                .username(normalizeUsername(username))
+                .passwordHash(passwordHash)
+                .enabled(true)
+                .roleId(roleId)
+                .customerId(customerId)
+                .organizerId(organizerId)
+                .build();
     }
 
     //Checks whether this account is currently enabled and holds the admin role.
@@ -183,80 +179,35 @@ public class UserAccount {
         return id;
     }
 
-    public UserAccount setId(UserAccountId id) {
-        this.id = id;
-        return this;
-    }
-
     public String getUsername() {
         return username;
-    }
-
-    public UserAccount setUsername(String username) {
-        this.username = username;
-        return this;
     }
 
     public String getPasswordHash() {
         return passwordHash;
     }
 
-    public UserAccount setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
-        return this;
-    }
-
     public boolean isEnabled() {
         return enabled;
-    }
-
-    public UserAccount setEnabled(boolean enabled) {
-        this.enabled = enabled;
-        return this;
     }
 
     public RoleId getRoleId() {
         return roleId;
     }
 
-    public UserAccount setRoleId(RoleId roleId) {
-        this.roleId = roleId;
-        return this;
-    }
-
     public CustomerId getCustomerId() {
         return customerId;
-    }
-
-    public UserAccount setCustomerId(CustomerId customerId) {
-        this.customerId = customerId;
-        return this;
     }
 
     public EventOrganizerId getOrganizerId() {
         return organizerId;
     }
 
-    public UserAccount setOrganizerId(EventOrganizerId organizerId) {
-        this.organizerId = organizerId;
-        return this;
-    }
-
     public LocalDateTime getCreated() {
         return created;
     }
 
-    public UserAccount setCreated(LocalDateTime created) {
-        this.created = created;
-        return this;
-    }
-
     public LocalDateTime getUpdated() {
         return updated;
-    }
-
-    public UserAccount setUpdated(LocalDateTime updated) {
-        this.updated = updated;
-        return this;
     }
 }

@@ -3,6 +3,7 @@ package at.fhv.eventmangement.domain.model;
 import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 
 import java.time.LocalDateTime;
+import org.jilt.Builder;
 
 public class EventOrganizer {
     private EventOrganizerId id;
@@ -10,23 +11,19 @@ public class EventOrganizer {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    public static EventOrganizer create(){
-        return new EventOrganizer();
-    }
-
     // Creates a new event organizer with trimmed contact information.
 
     public static EventOrganizer create(String name, String address, String email) {
-        return EventOrganizer.create()
-                .setContactInfo(ContactInfo.create()
-                        .setName(name != null ? name.trim() : null)
-                        .setAddress(address != null ? address.trim() : null)
-                        .setEmail(email != null ? email.trim() : null));
+        return EventOrganizerBuilder.eventOrganizer()
+                .contactInfo(ContactInfoBuilder.contactInfo()
+                        .name(name != null ? name.trim() : null)
+                        .address(address != null ? address.trim() : null)
+                        .email(email != null ? email.trim() : null)
+                        .build())
+                .build();
     }
 
-    public EventOrganizer(){
-    }
-
+    @Builder
     public EventOrganizer(EventOrganizerId id, ContactInfo contactInfo, LocalDateTime created, LocalDateTime updated) {
         this.id = id;
         this.contactInfo = contactInfo;
@@ -38,35 +35,15 @@ public class EventOrganizer {
         return created;
     }
 
-    public EventOrganizer setCreated(LocalDateTime created) {
-        this.created = created;
-        return this;
-    }
-
     public EventOrganizerId getId() {
         return id;
-    }
-
-    public EventOrganizer setId(EventOrganizerId id) {
-        this.id = id;
-        return this;
     }
 
     public ContactInfo getContactInfo() {
         return contactInfo;
     }
 
-    public EventOrganizer setContactInfo(ContactInfo contactInfo) {
-        this.contactInfo = contactInfo;
-        return this;
-    }
-
     public LocalDateTime getUpdated() {
         return updated;
-    }
-
-    public EventOrganizer setUpdated(LocalDateTime updated) {
-        this.updated = updated;
-        return this;
     }
 }

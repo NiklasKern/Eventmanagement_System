@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
+import org.jilt.Builder;
 
 public class Role {
     private RoleId id;
@@ -93,11 +94,12 @@ public class Role {
 
     //Creates a new custom (non-built-in) role with normalized details and permissions
     public static Role createCustom(String name, String description, Set<Permissions> permissions) {
-        return Role.create()
-                .setName(name != null ? name.trim() : null)
-                .setDescription(blankToNull(description))
-                .setPermissions(toEnumSet(permissions))
-                .setBuiltIn(false);
+        return RoleBuilder.role()
+                .name(name != null ? name.trim() : null)
+                .description(blankToNull(description))
+                .permissions(toEnumSet(permissions))
+                .builtIn(false)
+                .build();
     }
     /**
      * Checks whether this role already has the given name (case-insensitive).
@@ -110,27 +112,22 @@ public class Role {
      * Creates a new built-in role with its initial default permissions.
      */
     public static Role createBuiltIn(String name, Set<Permissions> permissions) {
-        return Role.create()
-                .setName(name != null ? name.trim() : null)
-                .setDescription("Built-in role")
-                .setPermissions(toEnumSet(permissions))
-                .setBuiltIn(true);
+        return RoleBuilder.role()
+                .name(name != null ? name.trim() : null)
+                .description("Built-in role")
+                .permissions(toEnumSet(permissions))
+                .builtIn(true)
+                .build();
     }
 
-    public static Role create(){
-        return new Role();
-    }
-
-    public Role(){
-    }
-
+    @Builder
     public Role(RoleId id, LocalDateTime created, LocalDateTime updated, String name, String description, Set<Permissions> permissions, boolean builtIn) {
         this.id = id;
         this.created = created;
         this.updated = updated;
         this.name = name;
         this.description = description;
-        this.permissions = permissions;
+        this.permissions = permissions != null ? permissions : EnumSet.noneOf(Permissions.class);
         this.builtIn = builtIn;
     }
 
@@ -138,58 +135,23 @@ public class Role {
         return id;
     }
 
-    public Role setId(RoleId id) {
-        this.id = id;
-        return this;
-    }
-
     public LocalDateTime getCreated() {
         return created;
-    }
-
-    public Role setCreated(LocalDateTime created) {
-        this.created = created;
-        return this;
     }
 
     public LocalDateTime getUpdated() {
         return updated;
     }
 
-    public Role setUpdated(LocalDateTime updated) {
-        this.updated = updated;
-        return this;
-    }
-
     public String getName() {
         return name;
-    }
-
-    public Role setName(String name) {
-        this.name = name;
-        return this;
     }
 
     public String getDescription() {
         return description;
     }
 
-    public Role setDescription(String description) {
-        this.description = description;
-        return this;
-    }
-
-    public Role setPermissions(Set<Permissions> permissions) {
-        this.permissions = permissions;
-        return this;
-    }
-
     public boolean isBuiltIn() {
         return builtIn;
-    }
-
-    public Role setBuiltIn(boolean builtIn) {
-        this.builtIn = builtIn;
-        return this;
     }
 }

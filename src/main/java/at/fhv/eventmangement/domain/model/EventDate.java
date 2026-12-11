@@ -4,6 +4,7 @@ import at.fhv.eventmangement.domain.IDs.EventDateId;
 import at.fhv.eventmangement.domain.exceptions.EventDateHasBookingsException;
 import at.fhv.eventmangement.domain.exceptions.MaxParticipantsBelowBookedPlacesException;
 import java.time.LocalDateTime;
+import org.jilt.Builder;
 
 public class EventDate {
     private EventDateId id;
@@ -12,13 +13,7 @@ public class EventDate {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    public static EventDate create(){
-        return new EventDate();
-    }
-
-    public EventDate(){
-    }
-
+    @Builder
     public EventDate(EventDateId id, LocalDateTime startTime, LocalDateTime endTime, LocalDateTime created, LocalDateTime updated) {
         this.id = id;
         this.startTime = startTime;
@@ -31,45 +26,20 @@ public class EventDate {
         return created;
     }
 
-    public EventDate setCreated(LocalDateTime created) {
-        this.created = created;
-        return this;
-    }
-
     public EventDateId getId() {
         return id;
-    }
-
-    public EventDate setId(EventDateId id) {
-        this.id = id;
-        return this;
     }
 
     public LocalDateTime getStartTime() {
         return startTime;
     }
 
-    public EventDate setStartTime(LocalDateTime startTime) {
-        this.startTime = startTime;
-        return this;
-    }
-
     public LocalDateTime getEndTime() {
         return endTime;
     }
 
-    public EventDate setEndTime(LocalDateTime endTime) {
-        this.endTime = endTime;
-        return this;
-    }
-
     public LocalDateTime getUpdated() {
         return updated;
-    }
-
-    public EventDate setUpdated(LocalDateTime updated) {
-        this.updated = updated;
-        return this;
     }
 
     /**
