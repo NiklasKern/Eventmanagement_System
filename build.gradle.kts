@@ -47,6 +47,9 @@ dependencies {
     annotationProcessor("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok-mapstruct-binding:0.2.0")
 
+    compileOnly("cc.jilt:jilt:1.9.2")
+    annotationProcessor("cc.jilt:jilt:1.9.2")
+
 
 }
 
@@ -63,6 +66,7 @@ val coverageExcludes = listOf(
     "**/infrastructure/entities/**",
     "**/domain/exceptions/**",
     "**/*MapperImpl*",
+    "**/domain/model/*Builder*",
 )
 
 tasks.test {
