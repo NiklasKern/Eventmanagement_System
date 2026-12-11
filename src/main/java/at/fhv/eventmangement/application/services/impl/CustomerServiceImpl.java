@@ -6,7 +6,9 @@ import at.fhv.eventmangement.application.mappers.CustomerMapper;
 import at.fhv.eventmangement.application.services.CustomerService;
 import at.fhv.eventmangement.domain.exceptions.CustomerAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
+import at.fhv.eventmangement.domain.model.ContactInfoBuilder;
 import at.fhv.eventmangement.domain.model.Customer;
+import at.fhv.eventmangement.domain.model.CustomerBuilder;
 import at.fhv.eventmangement.domain.model.UserAccount;
 import at.fhv.eventmangement.domain.repositories.CustomerRepository;
 import at.fhv.eventmangement.domain.repositories.UserAccountRepository;
@@ -40,13 +42,15 @@ public class CustomerServiceImpl implements CustomerService {
             throw new CustomerAlreadyExistsException();
         }
 
-        Customer customer = Customer.create(
-                name,
-                form.getAddress(),
-                form.getEmail(),
-                form.getPhone(),
-                form.getCustomerType()
-        );
+        Customer customer = CustomerBuilder.customer()
+                .contactInfo(ContactInfoBuilder.contactInfo()
+                        .name(name)
+                        .address(form.getAddress().trim())
+                        .email(form.getEmail().trim())
+                        .build())
+                .phone(form.getPhone())
+                .customerType(form.getCustomerType())
+                .build();
 
         customerRepository.save(customer);
     }

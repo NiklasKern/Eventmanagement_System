@@ -113,16 +113,17 @@ public class EventServiceImpl implements EventService {
 
         EventOrganizerId organizerId = organizerIdFor(account(username), eventForm.getEventOrganizerId() == null ? null : new EventOrganizerId(eventForm.getEventOrganizerId()));
 
-        Event event = Event.create(
-                eventForm.getName(),
-                eventForm.getDescription(),
-                eventForm.getLocation(),
-                eventForm.getPrice(),
-                eventForm.getMinParticipants(),
-                eventForm.getMaxParticipants(),
-                category.getId(),
-                organizerId
-        );
+        Event event = EventBuilder.event()
+                .name(eventForm.getName())
+                .description(eventForm.getDescription() != null ? eventForm.getDescription() : "")
+                .location(eventForm.getLocation())
+                .price(eventForm.getPrice())
+                .minParticipants(eventForm.getMinParticipants())
+                .maxParticipants(eventForm.getMaxParticipants())
+                .eventStatus(EventStatus.ACTIVE)
+                .eventCategoryId(category.getId())
+                .eventOrganizerId(organizerId)
+                .build();
 
         for (EventDateForm eventDateForm : eventForm.getEventDates()) {
             event.addDate(eventDateForm.getStartTime(), eventDateForm.getEndTime());

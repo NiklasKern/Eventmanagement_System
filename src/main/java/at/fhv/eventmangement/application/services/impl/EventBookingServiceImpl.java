@@ -91,7 +91,7 @@ public class EventBookingServiceImpl implements EventBookingService {
         EventBooking saved = eventBookingRepository.save(booking);
 
         // Interim invoice for the check-out review
-        invoiceRepository.save(Invoice.createInterimFor(booking, event, customer).setBookingId(saved.getId()));
+        invoiceRepository.save(Invoice.createInterimFor(saved, event, customer));
 
         // Booking confirmation email (a failed email does not cancel the booking)
         notificationService.notifyBookingConfirmed(customer, saved, event);
