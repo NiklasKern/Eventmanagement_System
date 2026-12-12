@@ -1,8 +1,8 @@
 package at.fhv.eventmangement.presentation.controllers;
 
 import at.fhv.eventmangement.application.dto.EventBookingDto;
-import at.fhv.eventmangement.application.services.EventBookingService;
-import at.fhv.eventmangement.application.services.EventService;
+import at.fhv.eventmangement.application.services.impl.EventBookingService;
+import at.fhv.eventmangement.application.services.impl.EventService;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.model.Permissions;
 import org.springframework.security.core.Authentication;

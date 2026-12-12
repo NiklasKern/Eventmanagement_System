@@ -3,7 +3,6 @@ package at.fhv.eventmangement.application.services.impl;
 import at.fhv.eventmangement.application.dto.EventOrganizerDto;
 import at.fhv.eventmangement.application.form.EventOrganizerForm;
 import at.fhv.eventmangement.application.mappers.EventOrganizerMapper;
-import at.fhv.eventmangement.application.services.EventOrganizerService;
 import at.fhv.eventmangement.domain.exceptions.EventOrganizerAlreadyExistsException;
 import at.fhv.eventmangement.domain.model.ContactInfo;
 import at.fhv.eventmangement.domain.model.EventOrganizer;

@@ -1,7 +1,7 @@
 package at.fhv.eventmangement.presentation.rest;
 
 import at.fhv.eventmangement.application.dto.RoleDto;
-import at.fhv.eventmangement.application.services.RoleService;
+import at.fhv.eventmangement.application.services.impl.RoleService;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
 import at.fhv.eventmangement.domain.exceptions.RoleNotFoundException;

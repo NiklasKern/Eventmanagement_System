@@ -24,18 +24,18 @@ import java.util.stream.Collectors;
 // Database part of an event update. Kept in its own bean so the transaction is committed
 // before EventServiceImpl sends any notifications (no mails for rolled back changes).
 @Component
-class EventUpdateTransaction {
+public class EventUpdateTransaction {
 
-    record Result(Event event, List<Customer> customersToNotify) {
+    public record Result(Event event, List<Customer> customersToNotify) {
     }
 
     private final EventRepository eventRepository;
     private final EventCategoryRepository eventCategoryRepository;
     private final EventBookingRepository eventBookingRepository;
 
-    EventUpdateTransaction(EventRepository eventRepository,
-                           EventCategoryRepository eventCategoryRepository,
-                           EventBookingRepository eventBookingRepository) {
+    public EventUpdateTransaction(EventRepository eventRepository,
+                                  EventCategoryRepository eventCategoryRepository,
+                                  EventBookingRepository eventBookingRepository) {
         this.eventRepository = eventRepository;
         this.eventCategoryRepository = eventCategoryRepository;
         this.eventBookingRepository = eventBookingRepository;

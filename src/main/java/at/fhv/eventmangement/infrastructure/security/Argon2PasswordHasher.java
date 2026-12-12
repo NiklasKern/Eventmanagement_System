@@ -1,6 +1,6 @@
 package at.fhv.eventmangement.infrastructure.security;
 
-import at.fhv.eventmangement.application.services.PasswordHasher;
+import at.fhv.eventmangement.application.services.impl.PasswordHasher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 

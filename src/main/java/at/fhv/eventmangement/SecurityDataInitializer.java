@@ -1,6 +1,6 @@
 package at.fhv.eventmangement;
 
-import at.fhv.eventmangement.application.services.SecuritySetupService;
+import at.fhv.eventmangement.application.services.impl.SecuritySetupService;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;

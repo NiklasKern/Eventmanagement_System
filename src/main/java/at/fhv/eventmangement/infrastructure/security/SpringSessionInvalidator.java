@@ -1,6 +1,6 @@
 package at.fhv.eventmangement.infrastructure.security;
 
-import at.fhv.eventmangement.application.services.SessionInvalidator;
+import at.fhv.eventmangement.application.services.impl.SessionInvalidator;
 import org.springframework.security.core.session.SessionInformation;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;

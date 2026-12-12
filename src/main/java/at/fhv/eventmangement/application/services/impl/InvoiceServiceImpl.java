@@ -7,7 +7,6 @@ import at.fhv.eventmangement.application.form.InvoiceForm;
 import at.fhv.eventmangement.application.mappers.EventBookingMapper;
 import at.fhv.eventmangement.application.mappers.EventMapper;
 import at.fhv.eventmangement.application.mappers.InvoiceMapper;
-import at.fhv.eventmangement.application.services.InvoiceService;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.EventNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;

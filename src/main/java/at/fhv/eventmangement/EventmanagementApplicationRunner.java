@@ -2,7 +2,7 @@ package at.fhv.eventmangement;
 
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.form.*;
-import at.fhv.eventmangement.application.services.*;
+import at.fhv.eventmangement.application.services.impl.*;
 import at.fhv.eventmangement.domain.model.CustomerType;
 import at.fhv.eventmangement.domain.model.EventBookingType;
 import at.fhv.eventmangement.domain.model.PaymentMethod;

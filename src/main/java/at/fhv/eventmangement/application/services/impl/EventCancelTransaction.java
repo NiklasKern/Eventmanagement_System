@@ -16,16 +16,16 @@ import java.util.Map;
 import java.util.UUID;
 
 @Component
-class EventCancelTransaction {
+public class EventCancelTransaction {
 
-    record Result(Event event, List<Customer> customersToNotify) {
+    public record Result(Event event, List<Customer> customersToNotify) {
     }
 
     private final EventRepository eventRepository;
     private final EventBookingRepository eventBookingRepository;
 
-    EventCancelTransaction(EventRepository eventRepository,
-                           EventBookingRepository eventBookingRepository) {
+    public EventCancelTransaction(EventRepository eventRepository,
+                                  EventBookingRepository eventBookingRepository) {
         this.eventRepository = eventRepository;
         this.eventBookingRepository = eventBookingRepository;
     }

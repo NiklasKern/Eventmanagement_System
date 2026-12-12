@@ -6,8 +6,6 @@ import at.fhv.eventmangement.application.form.EventDateForm;
 import at.fhv.eventmangement.application.form.EventForm;
 import at.fhv.eventmangement.application.form.EventSearchForm;
 import at.fhv.eventmangement.application.mappers.EventMapper;
-import at.fhv.eventmangement.application.services.EventService;
-import at.fhv.eventmangement.application.services.NotificationService;
 import at.fhv.eventmangement.domain.exceptions.*;
 import at.fhv.eventmangement.domain.model.*;
 import at.fhv.eventmangement.domain.repositories.*;

@@ -2,9 +2,9 @@ package at.fhv.eventmangement.presentation.controllers;
 
 import at.fhv.eventmangement.application.dto.*;
 import at.fhv.eventmangement.application.form.EventForm;
-import at.fhv.eventmangement.application.services.EventCategoryService;
-import at.fhv.eventmangement.application.services.EventOrganizerService;
-import at.fhv.eventmangement.application.services.EventService;
+import at.fhv.eventmangement.application.services.impl.EventCategoryService;
+import at.fhv.eventmangement.application.services.impl.EventOrganizerService;
+import at.fhv.eventmangement.application.services.impl.EventService;
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
 import at.fhv.eventmangement.presentation.security.SecurityConfig;

@@ -3,7 +3,6 @@ package at.fhv.eventmangement.application.services.impl;
 import at.fhv.eventmangement.application.dto.CustomerDto;
 import at.fhv.eventmangement.application.form.CustomerForm;
 import at.fhv.eventmangement.application.mappers.CustomerMapper;
-import at.fhv.eventmangement.application.services.CustomerService;
 import at.fhv.eventmangement.domain.exceptions.CustomerAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.model.ContactInfo;

@@ -3,7 +3,7 @@ package at.fhv.eventmangement.presentation.rest;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.dto.EventUpdateResultDto;
 import at.fhv.eventmangement.application.form.EventForm;
-import at.fhv.eventmangement.application.services.EventService;
+import at.fhv.eventmangement.application.services.impl.EventService;
 import at.fhv.eventmangement.domain.exceptions.*;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;

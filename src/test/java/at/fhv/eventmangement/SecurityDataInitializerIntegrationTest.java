@@ -1,6 +1,6 @@
 package at.fhv.eventmangement;
 
-import at.fhv.eventmangement.application.services.PasswordHasher;
+import at.fhv.eventmangement.application.services.impl.PasswordHasher;
 import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.model.UserAccount;
 import at.fhv.eventmangement.domain.repositories.RoleRepository;

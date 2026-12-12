@@ -5,7 +5,7 @@ import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.form.EventCategoryForm;
 import at.fhv.eventmangement.application.form.EventOrganizerForm;
 import at.fhv.eventmangement.application.form.UserAccountForm;
-import at.fhv.eventmangement.application.services.*;
+import at.fhv.eventmangement.application.services.impl.*;
 import at.fhv.eventmangement.domain.exceptions.EventCategoryAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.EventOrganizerAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.UserAccountAlreadyExistsException;

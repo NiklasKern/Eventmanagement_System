@@ -1,7 +1,7 @@
 package at.fhv.eventmangement.presentation.controllers;
 
 import at.fhv.eventmangement.application.dto.*;
-import at.fhv.eventmangement.application.services.*;
+import at.fhv.eventmangement.application.services.impl.*;
 import at.fhv.eventmangement.domain.exceptions.*;
 import at.fhv.eventmangement.domain.model.EventBookingStatus;
 import at.fhv.eventmangement.domain.model.EventBookingType;

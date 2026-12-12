@@ -1,7 +1,6 @@
 package at.fhv.eventmangement.application.services.impl;
 
 import at.fhv.eventmangement.application.form.UserAccountForm;
-import at.fhv.eventmangement.application.services.UserAccountService;
 import at.fhv.eventmangement.domain.model.Permissions;
 import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.repositories.RoleRepository;

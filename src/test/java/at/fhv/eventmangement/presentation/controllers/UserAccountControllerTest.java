@@ -1,10 +1,10 @@
 package at.fhv.eventmangement.presentation.controllers;
 
 import at.fhv.eventmangement.application.dto.UserAccountDto;
-import at.fhv.eventmangement.application.services.CustomerService;
-import at.fhv.eventmangement.application.services.EventOrganizerService;
-import at.fhv.eventmangement.application.services.RoleService;
-import at.fhv.eventmangement.application.services.UserAccountService;
+import at.fhv.eventmangement.application.services.impl.CustomerService;
+import at.fhv.eventmangement.application.services.impl.EventOrganizerService;
+import at.fhv.eventmangement.application.services.impl.RoleService;
+import at.fhv.eventmangement.application.services.impl.UserAccountService;
 import at.fhv.eventmangement.domain.exceptions.AccountAlreadyLinkedException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.UserAccountAlreadyExistsException;

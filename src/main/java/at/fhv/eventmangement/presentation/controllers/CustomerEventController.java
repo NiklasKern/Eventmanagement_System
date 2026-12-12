@@ -4,7 +4,7 @@ import at.fhv.eventmangement.application.dto.EventBookingDto;
 import at.fhv.eventmangement.application.dto.EventCategoryDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
 import at.fhv.eventmangement.application.form.EventSearchForm;
-import at.fhv.eventmangement.application.services.*;
+import at.fhv.eventmangement.application.services.impl.*;
 import at.fhv.eventmangement.domain.exceptions.*;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;

@@ -2,7 +2,7 @@ package at.fhv.eventmangement.presentation.controllers;
 
 import at.fhv.eventmangement.application.dto.RoleDto;
 import at.fhv.eventmangement.application.form.RoleForm;
-import at.fhv.eventmangement.application.services.RoleService;
+import at.fhv.eventmangement.application.services.impl.RoleService;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
@@ -31,12 +31,6 @@ public class RoleController {
 
     public RoleController(RoleService roleService) {
         this.roleService = roleService;
-    }
-
-    // Runs before every method of this controller
-    @ModelAttribute("allPermissions")
-    public List<Permissions> allPermissions() {
-        return roleService.getAllPermissions();
     }
 
     @GetMapping

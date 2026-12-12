@@ -2,7 +2,7 @@ package at.fhv.eventmangement.presentation.rest;
 
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.form.EventSearchForm;
-import at.fhv.eventmangement.application.services.EventService;
+import at.fhv.eventmangement.application.services.impl.EventService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

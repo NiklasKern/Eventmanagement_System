@@ -1,7 +1,7 @@
 package at.fhv.eventmangement;
 
 import at.fhv.eventmangement.application.form.UserAccountForm;
-import at.fhv.eventmangement.application.services.UserAccountService;
+import at.fhv.eventmangement.application.services.impl.UserAccountService;
 import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.repositories.RoleRepository;
 import org.junit.jupiter.api.Test;

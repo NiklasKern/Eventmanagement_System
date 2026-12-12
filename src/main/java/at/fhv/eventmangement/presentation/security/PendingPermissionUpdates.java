@@ -1,6 +1,6 @@
 package at.fhv.eventmangement.presentation.security;
 
-import at.fhv.eventmangement.application.services.SessionPermissionUpdater;
+import at.fhv.eventmangement.application.services.impl.SessionPermissionUpdater;
 import at.fhv.eventmangement.domain.model.Permissions;
 import org.springframework.context.event.EventListener;
 import org.springframework.security.core.session.SessionDestroyedEvent;

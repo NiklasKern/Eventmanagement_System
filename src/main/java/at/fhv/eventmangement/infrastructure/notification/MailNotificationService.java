@@ -1,6 +1,6 @@
 package at.fhv.eventmangement.infrastructure.notification;
 
-import at.fhv.eventmangement.application.services.NotificationService;
+import at.fhv.eventmangement.application.services.impl.NotificationService;
 import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.model.Event;
 import lombok.RequiredArgsConstructor;
@@ -55,16 +55,16 @@ public class MailNotificationService implements NotificationService {
         }
     }
     @Override
-    public boolean notifyBookingConfirmed(Customer customer, EventBooking booking) {
+    public void notifyBookingConfirmed(Customer customer, EventBooking booking) {
         if (customer == null || customer.getContactInfo() == null || booking == null) {
-            return false;
+            return;
         }
 
         String customerName = customer.getContactInfo().getName();
         String customerEmail = customer.getContactInfo().getEmail();
         if (customerEmail == null || customerEmail.isBlank()) {
             log.warn("Customer {} has no email address, booking confirmation not sent", customerName);
-            return false;
+            return;
         }
 
         Event event = booking.getEventDate().getEvent();
@@ -95,10 +95,8 @@ public class MailNotificationService implements NotificationService {
             javaMailSender.send(message);
             log.info("Booking confirmation sent to {} <{}> for booking {}",
                     customerName, customerEmail, booking.getBookingNumber());
-            return true;
         } catch (MailException e) {
             log.warn("Could not send booking confirmation to {}: {}", customerEmail, e.getMessage());
-            return false;
         }
     }
     @Override

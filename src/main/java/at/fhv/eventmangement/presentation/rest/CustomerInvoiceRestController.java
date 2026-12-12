@@ -2,7 +2,7 @@ package at.fhv.eventmangement.presentation.rest;
 
 import at.fhv.eventmangement.application.dto.InvoiceDto;
 import at.fhv.eventmangement.application.form.InvoiceForm;
-import at.fhv.eventmangement.application.services.InvoiceService;
+import at.fhv.eventmangement.application.services.impl.InvoiceService;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotFoundException;
 import jakarta.validation.Valid;
