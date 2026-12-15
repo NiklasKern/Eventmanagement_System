@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.domain.model;
 
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;
 
 import java.math.BigDecimal;
@@ -7,12 +9,13 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
+import org.jilt.Builder;
 
 public class Invoice {
     public static final BigDecimal ADVANCE_PAYMENT_RATE = new BigDecimal("0.30");
 
-    private UUID id;
-    private UUID bookingId;
+    private InvoiceId id;
+    private EventBookingId bookingId;
     private LocalDateTime invoiceDate;
     private ContactInfo contactInfo;
     private InvoiceStatus invoiceStatus;
@@ -22,10 +25,9 @@ public class Invoice {
     private LocalDateTime updated;
     private List<InvoiceItem> items = new ArrayList<>();
 
-    public Invoice() {
-    }
-
-    public Invoice(UUID id, UUID bookingId, LocalDateTime invoiceDate, ContactInfo contactInfo, InvoiceStatus invoiceStatus, PaymentMethod paymentMethod, BigDecimal advancePayment, LocalDateTime created, LocalDateTime updated) {
+    @Builder
+    public Invoice(LocalDateTime updated, InvoiceId id, EventBookingId bookingId, LocalDateTime invoiceDate, ContactInfo contactInfo, InvoiceStatus invoiceStatus, PaymentMethod paymentMethod, BigDecimal advancePayment, LocalDateTime created, List<InvoiceItem> items) {
+        this.updated = updated;
         this.id = id;
         this.bookingId = bookingId;
         this.invoiceDate = invoiceDate;
@@ -34,23 +36,25 @@ public class Invoice {
         this.paymentMethod = paymentMethod;
         this.advancePayment = advancePayment;
         this.created = created;
-        this.updated = updated;
+        this.items = items == null ? new ArrayList<>() : new ArrayList<>(items);
     }
 
     public static Invoice createInterim(PaymentMethod paymentMethod, List<InvoiceItem> items) {
-        Invoice invoice = new Invoice()
-                .setInvoiceDate(LocalDateTime.now())
-                .setInvoiceStatus(InvoiceStatus.INTERM)
-                .setPaymentMethod(paymentMethod)
-                .setItems(items);
+        Invoice invoice = InvoiceBuilder.invoice()
+                .invoiceDate(LocalDateTime.now())
+                .invoiceStatus(InvoiceStatus.INTERM)
+                .paymentMethod(paymentMethod)
+                .items(items)
+                .build();
         invoice.recalculateAdvancePayment();
         return invoice;
     }
 
-    public static Invoice createInterimFor(EventBooking booking) {
-        return createInterim(booking.getPaymentMethod(), List.of(InvoiceItem.forBooking(booking)))
-                .setBookingId(booking.getId())
-                .setContactInfo(booking.getCustomer() == null ? null : booking.getCustomer().getContactInfo());
+    public static Invoice createInterimFor(EventBooking booking, Event event, Customer customer) {
+        Invoice invoice = createInterim(booking.getPaymentMethod(), List.of(InvoiceItem.forBooking(booking, event)));
+        invoice.bookingId = booking.getId();
+        invoice.contactInfo = customer == null ? null : customer.getContactInfo();
+        return invoice;
     }
 
     // no Items list so that customer can only change contact info and payment method
@@ -107,90 +111,40 @@ public class Invoice {
         return Collections.unmodifiableList(items);
     }
 
-    public Invoice setItems(List<InvoiceItem> items) {
-        this.items = items == null ? new ArrayList<>() : new ArrayList<>(items);
-        return this;
-    }
-
-    public UUID getId() {
+    public InvoiceId getId() {
         return id;
     }
 
-    public Invoice setId(UUID id) {
-        this.id = id;
-        return this;
-    }
-
-    public UUID getBookingId() {
+    public EventBookingId getBookingId() {
         return bookingId;
-    }
-
-    public Invoice setBookingId(UUID bookingId) {
-        this.bookingId = bookingId;
-        return this;
     }
 
     public LocalDateTime getInvoiceDate() {
         return invoiceDate;
     }
 
-    public Invoice setInvoiceDate(LocalDateTime invoiceDate) {
-        this.invoiceDate = invoiceDate;
-        return this;
-    }
-
     public ContactInfo getContactInfo() {
         return contactInfo;
-    }
-
-    public Invoice setContactInfo(ContactInfo contactInfo) {
-        this.contactInfo = contactInfo;
-        return this;
     }
 
     public InvoiceStatus getInvoiceStatus() {
         return invoiceStatus;
     }
 
-    public Invoice setInvoiceStatus(InvoiceStatus invoiceStatus) {
-        this.invoiceStatus = invoiceStatus;
-        return this;
-    }
-
     public PaymentMethod getPaymentMethod() {
         return paymentMethod;
-    }
-
-    public Invoice setPaymentMethod(PaymentMethod paymentMethod) {
-        this.paymentMethod = paymentMethod;
-        return this;
     }
 
     public BigDecimal getAdvancePayment() {
         return advancePayment;
     }
 
-    public Invoice setAdvancePayment(BigDecimal advancePayment) {
-        this.advancePayment = advancePayment;
-        return this;
-    }
-
     public LocalDateTime getCreated() {
         return created;
     }
 
-    public Invoice setCreated(LocalDateTime created) {
-        this.created = created;
-        return this;
-    }
-
     public LocalDateTime getUpdated() {
         return updated;
-    }
-
-    public Invoice setUpdated(LocalDateTime updated) {
-        this.updated = updated;
-        return this;
     }
 
     @Override

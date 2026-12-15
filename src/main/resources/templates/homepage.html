@@ -164,7 +164,7 @@
                                 € per person</strong>
                         </div>
                         <!-- Not logged in: the link leads to the login and afterwards straight to the booking dialog -->
-                        <a class="btn btn--primary btn--block" th:href="@{/customer/event/{id}/book(id=${e.id})}"
+                        <a class="btn btn--primary btn--block" th:href="@{/customer/event/{id}/book(id=${e.id.id})}"
                            th:if="${currentUser == null or #sets.contains(permissions, 'BOOK_EVENTS')}">
                             <span th:text="${currentUser == null} ? 'Log in to book' : 'Book event'">Book event</span>
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"

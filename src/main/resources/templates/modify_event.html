@@ -79,7 +79,7 @@
             <label for="eventCategoryId">Category *</label>
             <select th:field="*{eventCategoryId}" required>
                 <option value="">-- choose a category --</option>
-                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.categoryName}"></option>
+                <option th:each="c : ${categories}" th:value="${c.id.id}" th:text="${c.categoryName}"></option>
             </select>
             <span class="error" th:if="${#fields.hasErrors('eventCategoryId')}" th:errors="*{eventCategoryId}"></span>
         </div>

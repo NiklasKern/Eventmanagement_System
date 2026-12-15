@@ -3,6 +3,7 @@ package at.fhv.eventmangement.presentation.controllers;
 import at.fhv.eventmangement.application.dto.RoleDto;
 import at.fhv.eventmangement.application.form.RoleForm;
 import at.fhv.eventmangement.application.services.RoleService;
+import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
@@ -47,7 +48,7 @@ class RoleControllerTest {
     private RoleService roleService;
 
     private final UUID adminId = UUID.randomUUID();
-    private final RoleDto admin = new RoleDto(adminId, "Admin", "Everything",
+    private final RoleDto admin = new RoleDto(new RoleId(adminId), "Admin", "Everything",
             EnumSet.allOf(Permissions.class), true);
 
     @BeforeEach
@@ -107,8 +108,8 @@ class RoleControllerTest {
 
     @Test
     void update_adminLosingManageRoles_showsProtectedMessage() throws Exception {
-        when(roleService.getRole(adminId)).thenReturn(admin);
-        when(roleService.updateRole(eq(adminId), any()))
+        when(roleService.getRole(new RoleId(adminId))).thenReturn(admin);
+        when(roleService.updateRole(eq(new RoleId(adminId)), any()))
                 .thenThrow(new ProtectedRoleException("the Admin role must keep the permissions to manage roles and users"));
 
         mockMvc.perform(post("/admin/roles/{id}/edit", adminId).with(csrf())
@@ -122,7 +123,7 @@ class RoleControllerTest {
     @Test
     void delete_roleInUse_redirectsWithError() throws Exception {
         UUID id = UUID.randomUUID();
-        doThrow(new RoleInUseException()).when(roleService).deleteRole(id);
+        doThrow(new RoleInUseException()).when(roleService).deleteRole(new RoleId(id));
 
         mockMvc.perform(post("/admin/roles/{id}/delete", id).with(csrf()))
                 .andExpect(redirectedUrl("/admin/roles"))

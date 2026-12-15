@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.presentation.rest;
 
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.dto.EventUpdateResultDto;
 import at.fhv.eventmangement.application.form.EventForm;
@@ -31,7 +32,7 @@ public class EventRestController {
 
     @GetMapping("/events/{id}")
     public EventDto getEventInfo(@PathVariable UUID id) throws EventNotFoundException {
-        return eventService.getEventById(id);
+        return eventService.getEventById(new EventId(id));
     }
 
     // Updates an event and returns the saved event plus the customers that were notified
@@ -41,6 +42,6 @@ public class EventRestController {
                                                             Authentication authentication)
             throws EventNotFoundException, EventAlreadyExistsException, EventCategoryNotFoundException,
             EventDateHasBookingsException, MaxParticipantsBelowBookedPlacesException, NotEventOwnerException {
-        return ResponseEntity.ok(eventService.updateEvent(id, form, authentication.getName()));
+        return ResponseEntity.ok(eventService.updateEvent(new EventId(id), form, authentication.getName()));
     }
 }

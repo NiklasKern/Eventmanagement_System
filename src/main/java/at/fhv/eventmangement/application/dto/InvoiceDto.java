@@ -1,16 +1,17 @@
 package at.fhv.eventmangement.application.dto;
 
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.domain.model.InvoiceStatus;
 import at.fhv.eventmangement.domain.model.PaymentMethod;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 public record InvoiceDto(
-        UUID id,
-        UUID bookingId,
+        InvoiceId id,
+        EventBookingId eventBookingId,
         LocalDateTime invoiceDate,
         ContactInfoDto contactInfo,
         InvoiceStatus invoiceStatus,

@@ -3,6 +3,8 @@ package at.fhv.eventmangement.application.services.impl;
 import at.fhv.eventmangement.application.form.RoleForm;
 import at.fhv.eventmangement.application.mappers.RoleMapper;
 import at.fhv.eventmangement.application.services.SessionPermissionUpdater;
+import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.IDs.UserAccountId;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
@@ -66,8 +68,8 @@ class RoleServiceImplTest {
 
     @Test
     void updateRole_adminMustKeepManagementPermissions() {
-        Role admin = Role.builder().id(UUID.randomUUID()).name(Role.ADMIN).builtIn(true)
-                .permissions(EnumSet.allOf(Permissions.class)).build();
+        Role admin = Role.create().setId(new RoleId(UUID.randomUUID())).setName(Role.ADMIN).setBuiltIn(true)
+                .setPermissions(EnumSet.allOf(Permissions.class));
         when(roleRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
 
         assertThatThrownBy(() -> service.updateRole(admin.getId(),
@@ -78,10 +80,10 @@ class RoleServiceImplTest {
 
     @Test
     void updateRole_withChangedPermissions_updatesEveryoneWithThatRole() throws Exception {
-        Role auditor = Role.builder().id(UUID.randomUUID()).name("Auditor")
-                .permissions(EnumSet.of(Permissions.EVENT_VIEW)).build();
-        UserAccount anna = UserAccount.builder().id(UUID.randomUUID()).username("anna").role(auditor).build();
-        UserAccount ben = UserAccount.builder().id(UUID.randomUUID()).username("ben").role(auditor).build();
+        Role auditor = Role.create().setId(new RoleId(UUID.randomUUID())).setName("Auditor")
+                .setPermissions(EnumSet.of(Permissions.EVENT_VIEW));
+        UserAccount anna = UserAccount.create().setId(new UserAccountId(UUID.randomUUID())).setUsername("anna").setRole(auditor);
+        UserAccount ben = UserAccount.create().setId(new UserAccountId(UUID.randomUUID())).setUsername("ben").setRole(auditor);
         when(roleRepository.findById(auditor.getId())).thenReturn(Optional.of(auditor));
         when(roleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(userAccountRepository.findByRoleId(auditor.getId())).thenReturn(List.of(anna, ben));
@@ -96,8 +98,8 @@ class RoleServiceImplTest {
 
     @Test
     void updateRole_onlyRenamed_changesNoSessions() throws Exception {
-        Role auditor = Role.builder().id(UUID.randomUUID()).name("Auditor")
-                .permissions(EnumSet.of(Permissions.EVENT_VIEW)).build();
+        Role auditor = Role.create().setId(new RoleId(UUID.randomUUID())).setName("Auditor")
+                .setPermissions(EnumSet.of(Permissions.EVENT_VIEW));
         when(roleRepository.findById(auditor.getId())).thenReturn(Optional.of(auditor));
         when(roleRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -108,7 +110,7 @@ class RoleServiceImplTest {
 
     @Test
     void deleteRole_refusesBuiltInRoles() {
-        Role customer = Role.builder().id(UUID.randomUUID()).name(Role.CUSTOMER).builtIn(true).build();
+        Role customer = Role.create().setId(new RoleId(UUID.randomUUID())).setName(Role.CUSTOMER).setBuiltIn(true);
         when(roleRepository.findById(customer.getId())).thenReturn(Optional.of(customer));
 
         assertThatThrownBy(() -> service.deleteRole(customer.getId()))
@@ -118,7 +120,7 @@ class RoleServiceImplTest {
 
     @Test
     void deleteRole_refusesRolesThatAreStillAssigned() {
-        Role auditor = Role.builder().id(UUID.randomUUID()).name("Auditor").build();
+        Role auditor = Role.create().setId(new RoleId(UUID.randomUUID())).setName("Auditor");
         when(roleRepository.findById(auditor.getId())).thenReturn(Optional.of(auditor));
         when(userAccountRepository.countByRoleId(auditor.getId())).thenReturn(3L);
 
@@ -129,7 +131,7 @@ class RoleServiceImplTest {
 
     @Test
     void deleteRole_deletesUnusedCustomRole() throws Exception {
-        Role auditor = Role.builder().id(UUID.randomUUID()).name("Auditor").build();
+        Role auditor = Role.create().setId(new RoleId(UUID.randomUUID())).setName("Auditor");
         when(roleRepository.findById(auditor.getId())).thenReturn(Optional.of(auditor));
         when(userAccountRepository.countByRoleId(auditor.getId())).thenReturn(0L);
 

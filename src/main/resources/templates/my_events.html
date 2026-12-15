@@ -105,7 +105,7 @@
                     </td>
                     <td><a th:if="${e.eventStatus != 'CANCELLED' and (#sets.contains(permissions, 'EDIT_OWN_EVENTS')
                                          or #sets.contains(permissions, 'EDIT_ALL_EVENTS'))}"
-                           th:href="@{/event/manage/{id}/modify(id=${e.id})}">Edit</a>
+                           th:href="@{/event/manage/{id}/modify(id=${e.id.id})}">Edit</a>
                     <span th:if="${e.eventStatus == 'CANCELLED'}">–</span>
                     </td>
                 </tr>

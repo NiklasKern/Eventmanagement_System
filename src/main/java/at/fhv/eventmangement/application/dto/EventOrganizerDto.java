@@ -1,9 +1,9 @@
 package at.fhv.eventmangement.application.dto;
 
-import java.util.UUID;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 
 public record EventOrganizerDto(
-        UUID id,
+        EventOrganizerId id,
         ContactInfoDto contactInfo
 ) {
 }

@@ -1,5 +1,8 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.dto.EventUpdateResultDto;
 import at.fhv.eventmangement.application.form.EventDateForm;
@@ -18,16 +21,13 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 @Validated
 @Service
 @Transactional(readOnly = true)
 public class EventServiceImpl implements EventService {
 
-    private static final String NOT_LINKED_MESSAGE =
-            "Your account is not linked to an event organizer yet. Please contact an administrator.";
+
 
     private final EventRepository eventRepository;
     private final EventCategoryRepository eventCategoryRepository;
@@ -36,6 +36,7 @@ public class EventServiceImpl implements EventService {
     private final EventCancelTransaction eventCancelTransaction;
     private final NotificationService notificationService;
     private final UserAccountRepository userAccountRepository;
+    private final RoleRepository roleRepository;
 
     private final EventMapper eventMapper;
 
@@ -46,6 +47,7 @@ public class EventServiceImpl implements EventService {
                             EventCancelTransaction eventCancelTransaction,
                             NotificationService notificationService,
                             UserAccountRepository userAccountRepository,
+                            RoleRepository roleRepository,
                             EventMapper eventMapper) {
         this.eventRepository = eventRepository;
         this.eventCategoryRepository = eventCategoryRepository;
@@ -54,12 +56,13 @@ public class EventServiceImpl implements EventService {
         this.eventCancelTransaction = eventCancelTransaction;
         this.notificationService = notificationService;
         this.userAccountRepository = userAccountRepository;
+        this.roleRepository = roleRepository;
         this.eventMapper = eventMapper;
     }
 
     @Override
-    public EventDto getEventById(UUID id) throws EventNotFoundException {
-        return eventMapper.toDto(eventRepository.findById(id)
+    public EventDto getEventById(EventId id) throws EventNotFoundException {
+        return toEventDto(eventRepository.findById(id)
                 .orElseThrow(EventNotFoundException::new));
     }
 
@@ -67,7 +70,7 @@ public class EventServiceImpl implements EventService {
     // only afterwards the customers are notified. Only successfully notified customers are returned.
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public EventUpdateResultDto updateEvent(UUID id, EventForm form, String username)
+    public EventUpdateResultDto updateEvent(EventId id, EventForm form, String username)
             throws EventNotFoundException, EventAlreadyExistsException, EventCategoryNotFoundException,
             EventDateHasBookingsException, MaxParticipantsBelowBookedPlacesException, NotEventOwnerException {
 
@@ -82,17 +85,17 @@ public class EventServiceImpl implements EventService {
                 .map(customer -> customer.getContactInfo().getName())
                 .toList();
 
-        return new EventUpdateResultDto(eventMapper.toDto(saved), notified);
+        return new EventUpdateResultDto(toEventDto(saved), notified);
     }
 
     @Override
     public List<EventDto> getActiveEvents() {
-        return eventRepository.findByEventStatus(EventStatus.ACTIVE).stream().map(eventMapper::toDto).toList();
+        return eventRepository.findByEventStatus(EventStatus.ACTIVE).stream().map(this::toEventDto).toList();
     }
 
     @Override
     public List<EventDto> getAllEvents() {
-        return eventRepository.findAll().stream().map(eventMapper::toDto).toList();
+        return eventRepository.findAll().stream().map(this::toEventDto).toList();
     }
 
     @Override
@@ -105,39 +108,33 @@ public class EventServiceImpl implements EventService {
         }
 
         EventCategory category = eventCategoryRepository
-                .findById(eventForm.getEventCategoryId())
+                .findById(new EventCategoryId(eventForm.getEventCategoryId()))
                 .orElseThrow(EventCategoryNotFoundException::new);
 
-        EventOrganizer organizer = organizerFor(account(username), eventForm.getEventOrganizerId());
+        EventOrganizerId organizerId = organizerIdFor(account(username), eventForm.getEventOrganizerId() == null ? null : new EventOrganizerId(eventForm.getEventOrganizerId()));
 
-        //Create new event to prevent unexpected input
-        Event event = Event.builder()
+        Event event = EventBuilder.event()
                 .name(eventForm.getName())
-                .description(Optional.ofNullable(eventForm.getDescription()).orElse(""))
+                .description(eventForm.getDescription() != null ? eventForm.getDescription() : "")
                 .location(eventForm.getLocation())
                 .price(eventForm.getPrice())
                 .minParticipants(eventForm.getMinParticipants())
                 .maxParticipants(eventForm.getMaxParticipants())
                 .eventStatus(EventStatus.ACTIVE)
-                .eventCategory(category)
-                .eventOrganizer(organizer)
+                .eventCategoryId(category.getId())
+                .eventOrganizerId(organizerId)
                 .build();
 
         for (EventDateForm eventDateForm : eventForm.getEventDates()) {
-            event.getEventDates().add(EventDate.builder()
-                    .event(event)
-                    .startTime(eventDateForm.getStartTime())
-                    .endTime(eventDateForm.getEndTime())
-                    .build());
+            event.addDate(eventDateForm.getStartTime(), eventDateForm.getEndTime());
         }
 
-        // Save event to db and return saved eventdto
-        return eventMapper.toDto(eventRepository.save(event));
+        return toEventDto(eventRepository.save(event));
     }
 
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public EventUpdateResultDto cancelEvent(UUID id, String username)
+    public EventUpdateResultDto cancelEvent(EventId id, String username)
             throws EventNotFoundException, EventAlreadyCancelledException, NotEventOwnerException {
 
         editableEvent(id, username);
@@ -153,40 +150,41 @@ public class EventServiceImpl implements EventService {
                 .toList();
 
         // return rsult to controller
-        return new EventUpdateResultDto(eventMapper.toDto(saved), notified);
+        return new EventUpdateResultDto(toEventDto(saved), notified);
     }
 
     @Override
     public List<EventDto> searchEvents(EventSearchForm searchForm) {
-        return eventRepository.search(toCriteria(searchForm)).stream().map(eventMapper::toDto).toList();
+        return eventRepository.search(toCriteria(searchForm)).stream().map(this::toEventDto).toList();
     }
 
     // Organizer list: everything with EDIT_ALL_EVENTS, otherwise only the events of the own organizer
     @Override
     public List<EventDto> getManagedEvents(String username) {
         UserAccount account = account(username);
-        if (account.hasPermission(Permissions.EDIT_ALL_EVENTS)) {
+        if (account.canEditAllEvents(roleOf(account))) {
             return getAllEvents();
         }
-        if (account.getOrganizer() != null) {
-            return eventRepository.findByEventOrganizerId(account.getOrganizer()
-                    .getId()).stream().map(eventMapper::toDto).toList();
+        if (account.getOrganizerId() != null) {
+            return eventRepository.findByEventOrganizerId(account.getOrganizerId())
+                    .stream().map(this::toEventDto).toList();
         }
         return List.of();
     }
+
 
     // Creating needs an organizer: the own linked one, or EDIT_ALL_EVENTS to choose one in the form
     @Override
     public boolean canCreateEvents(String username) {
         return userAccountRepository.findByUsername(username)
-                .map(account -> account.getOrganizer() != null || account.hasPermission(Permissions.EDIT_ALL_EVENTS))
+                .map(account -> account.canCreateEvents(roleOf(account)))
                 .orElse(false);
     }
 
     // Edit form: only open it if the user may save it afterwards
     @Override
-    public EventDto getEventForEdit(UUID id, String username) throws EventNotFoundException, NotEventOwnerException {
-        return eventMapper.toDto(editableEvent(id, username));
+    public EventDto getEventForEdit(EventId id, String username) throws EventNotFoundException, NotEventOwnerException {
+        return toEventDto(editableEvent(id, username));
     }
 
     @Override
@@ -198,16 +196,15 @@ public class EventServiceImpl implements EventService {
         LocalDate firstDay = searchForm.getDateFrom();
         LocalDate lastDay = searchForm.getDateTo() != null ? searchForm.getDateTo() : searchForm.getDateFrom();
 
-        return EventSearchCriteria.builder()
-                .status(EventStatus.ACTIVE)
-                .text(blankToNull(searchForm.getText()))
-                .location(blankToNull(searchForm.getLocation()))
-                .categoryId(searchForm.getCategoryId())
-                .from(firstDay == null ? null : firstDay.atStartOfDay())
-                .to(lastDay == null ? null : lastDay.plusDays(1).atStartOfDay())
-                .priceFrom(searchForm.getPriceFrom())
-                .priceTo(searchForm.getPriceTo())
-                .build();
+        return new EventSearchCriteria(
+                blankToNull(searchForm.getText()),
+                blankToNull(searchForm.getLocation()),
+                searchForm.getCategoryId() == null ? null : new EventCategoryId(searchForm.getCategoryId()),
+                firstDay == null ? null : firstDay.atStartOfDay(),
+                lastDay == null ? null : lastDay.plusDays(1).atStartOfDay(),
+                searchForm.getPriceFrom(),
+                searchForm.getPriceTo(),
+                EventStatus.ACTIVE);
     }
 
     // The logged-in user always has an account. If not, that is a bug, not a user error → unchecked
@@ -216,32 +213,37 @@ public class EventServiceImpl implements EventService {
                 .orElseThrow(() -> new IllegalStateException("No account for logged-in user " + username));
     }
 
+
     // Loads the event and checks that the user may change it
-    private Event editableEvent(UUID id, String username) throws EventNotFoundException, NotEventOwnerException {
+    private Event editableEvent(EventId id, String username) throws EventNotFoundException, NotEventOwnerException {
         Event event = eventRepository.findById(id).orElseThrow(EventNotFoundException::new);
-        if (!account(username).canEdit(event)) {
-            throw new NotEventOwnerException();
-        }
+        UserAccount account = account(username);
+        account.ensureCanEdit(roleOf(account), event);
         return event;
     }
-
     // Providers always create for their own organizer.
     // Users with EDIT_ALL_EVENTS (Event Management, Admin) may choose one in the form.
-    private EventOrganizer organizerFor(UserAccount account, UUID chosenOrganizerId) throws EventOrganizerNotFoundException {
-        boolean mayChoose = account.hasPermission(Permissions.EDIT_ALL_EVENTS);
+    private EventOrganizerId organizerIdFor(UserAccount account, EventOrganizerId chosenOrganizerId)
+            throws EventOrganizerNotFoundException {
+        Role role = roleOf(account);
+        EventOrganizerId chosen = null;
+        if (chosenOrganizerId != null && account.canEditAllEvents(role)) {
+            chosen = eventOrganizerRepository.findById(chosenOrganizerId)
+                    .orElseThrow(EventOrganizerNotFoundException::new)
+                    .getId();
+        }
+        return account.resolveOrganizerIdForEvent(role, chosen);
+    }
 
-        if (chosenOrganizerId != null && mayChoose) {
-            return eventOrganizerRepository.findById(chosenOrganizerId)
-                    .orElseThrow(EventOrganizerNotFoundException::new);
-        }
-        if (account.getOrganizer() != null) {
-            return account.getOrganizer();
-        }
-        if (mayChoose) {
-            throw new EventOrganizerNotFoundException("Please choose an organizer");
-        }
-        // provider without link: cannot choose one, only an admin can fix this
-        throw new EventOrganizerNotFoundException(NOT_LINKED_MESSAGE);
+    private Role roleOf(UserAccount account) {
+        return roleRepository.findById(account.getRoleId())
+                .orElseThrow(() -> new IllegalStateException("No role for account " + account.getUsername()));
+    }
+
+    private EventDto toEventDto(Event event) {
+        return eventMapper.toDto(event,
+                eventCategoryRepository.findById(event.getEventCategoryId()).orElse(null),
+                eventOrganizerRepository.findById(event.getEventOrganizerId()).orElse(null));
     }
 
     private static String blankToNull(String text) {

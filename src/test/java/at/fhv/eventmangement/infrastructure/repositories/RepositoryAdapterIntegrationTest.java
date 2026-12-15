@@ -41,29 +41,27 @@ class RepositoryAdapterIntegrationTest {
     private final LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
 
     private EventCategory saveCategory(String name) {
-        return categoryRepository.save(new EventCategory(name));
+        return categoryRepository.save(EventCategory.create().setCategoryName(name));
     }
 
     private EventOrganizer saveOrganizer(String name) {
-        return organizerRepository.save(new EventOrganizer(new ContactInfo(name, "Street 1", "a@b.at")));
+        return organizerRepository.save(EventOrganizer.create().setContactInfo(new ContactInfo(name, "Street 1", "a@b.at")));
     }
 
     private Event newEvent(String name, EventCategory category, EventOrganizer organizer) {
-        return Event.builder()
-                .name(name)
-                .description("A nice walk")
-                .location("Dornbirn")
-                .price(new BigDecimal("25.50"))
-                .minParticipants(3)
-                .maxParticipants(20)
-                .eventDates(List.of(EventDate.builder()
-                        .startTime(now.plusDays(10))
-                        .endTime(now.plusDays(10).plusHours(3))
-                        .build()))
-                .eventStatus(EventStatus.ACTIVE)
-                .eventCategory(category)
-                .eventOrganizer(organizer)
-                .build();
+        return Event.create()
+                .setName(name)
+                .setDescription("A nice walk")
+                .setLocation("Dornbirn")
+                .setPrice(new BigDecimal("25.50"))
+                .setMinParticipants(3)
+                .setMaxParticipants(20)
+                .setEventDates(List.of(EventDate.create()
+                        .setStartTime(now.plusDays(10))
+                        .setEndTime(now.plusDays(10).plusHours(3))))
+                .setEventStatus(EventStatus.ACTIVE)
+                .setEventCategory(category)
+                .setEventOrganizer(organizer);
     }
 
     // categories

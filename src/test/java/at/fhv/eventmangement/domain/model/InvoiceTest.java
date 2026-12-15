@@ -2,10 +2,14 @@ package at.fhv.eventmangement.domain.model;
 
 import org.junit.jupiter.api.Test;
 
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
+import at.fhv.eventmangement.domain.IDs.InvoiceItemId;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -57,19 +61,17 @@ class InvoiceTest {
     }
 
     private EventBooking booking(int places) {
-        Event event = Event.builder().name("Summer Hike").price(new BigDecimal("150.00")).build();
-        EventDate date = EventDate.builder()
-                .event(event)
-                .startTime(LocalDateTime.of(2027, 5, 1, 9, 0))
-                .endTime(LocalDateTime.of(2027, 5, 1, 17, 0))
-                .build();
-        return EventBooking.builder()
-                .id(UUID.randomUUID())
-                .customer(Customer.builder().contactInfo(new ContactInfo("Anna", "Street 1", "anna@example.com")).build())
-                .eventDate(date)
-                .places(places)
-                .paymentMethod(PaymentMethod.CARD)
-                .build();
+        Event event = Event.create().setName("Summer Hike").setPrice(new BigDecimal("150.00"));
+        EventDate date = EventDate.create()
+                .setEvent(event)
+                .setStartTime(LocalDateTime.of(2027, 5, 1, 9, 0))
+                .setEndTime(LocalDateTime.of(2027, 5, 1, 17, 0));
+        return EventBooking.create()
+                .setId(new EventBookingId(UUID.randomUUID()))
+                .setCustomer(Customer.create().setContactInfo(new ContactInfo("Anna", "Street 1", "anna@example.com")))
+                .setEventDate(date)
+                .setPlaces(places)
+                .setPaymentMethod(PaymentMethod.CARD);
     }
 
     private InvoiceItem item(String price) {
@@ -141,10 +143,10 @@ class InvoiceTest {
 
     @Test
     void item_equalityIgnoresIdAndTimestamps() {
-        UUID invoiceId = UUID.randomUUID();
-        InvoiceItem a = new InvoiceItem(UUID.randomUUID(), invoiceId, "Hike", 2, new BigDecimal("10.00"), 20,
+        InvoiceId invoiceId = new InvoiceId(UUID.randomUUID());
+        InvoiceItem a = new InvoiceItem(20, new InvoiceItemId(UUID.randomUUID()), invoiceId, "Hike", 2, new BigDecimal("10.00"),
                 LocalDateTime.now(), LocalDateTime.now());
-        InvoiceItem b = new InvoiceItem(UUID.randomUUID(), invoiceId, "Hike", 2, new BigDecimal("10.00"), 20, null, null);
+        InvoiceItem b = new InvoiceItem(20, new InvoiceItemId(UUID.randomUUID()), invoiceId, "Hike", 2, new BigDecimal("10.00"), null, null);
 
         assertThat(a).isEqualTo(b).hasSameHashCodeAs(b).isNotEqualTo(null);
         assertThat(a.getCreated()).isNotNull();
@@ -154,13 +156,13 @@ class InvoiceTest {
 
     @Test
     void invoice_equalityIgnoresIdAndTimestamps() {
-        UUID bookingId = UUID.randomUUID();
+        EventBookingId bookingId = new EventBookingId(UUID.randomUUID());
         LocalDateTime date = LocalDateTime.of(2027, 1, 1, 10, 0);
         ContactInfo contact = new ContactInfo("Anna", "Street 1", "anna@example.com");
-        Invoice a = new Invoice(UUID.randomUUID(), bookingId, date, contact, InvoiceStatus.INTERM, PaymentMethod.CARD,
-                new BigDecimal("30.00"), LocalDateTime.now(), LocalDateTime.now());
-        Invoice b = new Invoice(UUID.randomUUID(), bookingId, date, contact, InvoiceStatus.INTERM, PaymentMethod.CARD,
-                new BigDecimal("30.00"), null, null);
+        Invoice a = new Invoice(LocalDateTime.now(), new InvoiceId(UUID.randomUUID()), bookingId, date, contact,
+                InvoiceStatus.INTERM, PaymentMethod.CARD, new BigDecimal("30.00"), LocalDateTime.now(), new ArrayList<>());
+        Invoice b = new Invoice(null, new InvoiceId(UUID.randomUUID()), bookingId, date, contact,
+                InvoiceStatus.INTERM, PaymentMethod.CARD, new BigDecimal("30.00"), null, new ArrayList<>());
 
         assertThat(a).isEqualTo(b).hasSameHashCodeAs(b).isNotEqualTo(null);
         assertThat(b.setCreated(a.getCreated()).setUpdated(a.getUpdated()).getCreated()).isEqualTo(a.getCreated());

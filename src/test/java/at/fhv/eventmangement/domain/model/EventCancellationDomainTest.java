@@ -12,10 +12,9 @@ class EventCancellationDomainTest {
 
     @Test
     void cancel_activeEvent_setsStatusToCancelled() throws EventAlreadyCancelledException {
-        Event event = Event.builder()
-                .name("Summer Hike")
-                .eventStatus(EventStatus.ACTIVE)
-                .build();
+        Event event = Event.create()
+                .setName("Summer Hike")
+                .setEventStatus(EventStatus.ACTIVE);
 
         event.cancel();
 
@@ -25,10 +24,9 @@ class EventCancellationDomainTest {
 
     @Test
     void cancel_alreadyCancelledEvent_throwsException() {
-        Event event = Event.builder()
-                .name("Summer Hike")
-                .eventStatus(EventStatus.CANCELLED)
-                .build();
+        Event event = Event.create()
+                .setName("Summer Hike")
+                .setEventStatus(EventStatus.CANCELLED);
 
         assertThatThrownBy(event::cancel)
                 .isInstanceOf(EventAlreadyCancelledException.class);
@@ -36,9 +34,8 @@ class EventCancellationDomainTest {
 
     @Test
     void cancel_booking_setsStatusToCancelledAndRecordsDate() {
-        EventBooking booking = EventBooking.builder()
-                .bookingNumber("BK-1001")
-                .build();
+        EventBooking booking = EventBooking.create()
+                .setBookingNumber("BK-1001");
 
         booking.cancel();
 

@@ -5,6 +5,10 @@ import at.fhv.eventmangement.application.form.EventForm;
 import at.fhv.eventmangement.application.services.EventCategoryService;
 import at.fhv.eventmangement.application.services.EventOrganizerService;
 import at.fhv.eventmangement.application.services.EventService;
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyExistsException;
 import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
 import at.fhv.eventmangement.presentation.security.SecurityConfig;
@@ -56,7 +60,7 @@ class OrganizerEventControllerTest {
     @BeforeEach
     void setUp() {
         when(eventCategoryService.getAllEventCategories())
-                .thenReturn(List.of(new EventCategoryDto(categoryId, "Hiking")));
+                .thenReturn(List.of(new EventCategoryDto(new EventCategoryId(categoryId), "Hiking")));
         // default: the mock user may create events (linked organizer or EDIT_ALL_EVENTS)
         when(eventService.canCreateEvents("user")).thenReturn(true);
     }
@@ -88,7 +92,7 @@ class OrganizerEventControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("add_event"))
                 .andExpect(model().attributeExists("event"))
-                .andExpect(model().attribute("categories", List.of(new EventCategoryDto(categoryId, "Hiking"))))
+                .andExpect(model().attribute("categories", List.of(new EventCategoryDto(new EventCategoryId(categoryId), "Hiking"))))
                 .andExpect(content().string(containsString("Create an Event")))
                 .andExpect(content().string(containsString("Hiking")));
     }
@@ -222,7 +226,7 @@ class OrganizerEventControllerTest {
     @Test
     void modifyForm_foreignEvent_redirectsToListWithError() throws Exception {
         UUID id = UUID.randomUUID();
-        when(eventService.getEventForEdit(id, "user")).thenThrow(new NotEventOwnerException());
+        when(eventService.getEventForEdit(new EventId(id), "user")).thenThrow(new NotEventOwnerException());
 
         mockMvc.perform(get("/event/manage/{id}/modify", id))
                 .andExpect(redirectedUrl("/events"))
@@ -248,11 +252,11 @@ class OrganizerEventControllerTest {
 
     @Test
     void eventList_showsEventsFromService() throws Exception {
-        EventDto event = new EventDto(UUID.randomUUID(), "Summer Hike", "A nice walk", "Dornbirn",
+        EventDto event = new EventDto(new EventId(UUID.randomUUID()), "Summer Hike", "A nice walk", "Dornbirn",
                 new BigDecimal("150"), 5, 50, "OPEN",
-                new EventCategoryDto(categoryId, "Hiking"),
-                new EventOrganizerDto(UUID.randomUUID(), new ContactInfoDto("Alpine Club", "Street 1", "a@b.at")),
-                List.of(new EventDateDto(UUID.randomUUID(), LocalDateTime.of(2027, 1, 10, 17, 0),
+                new EventCategoryDto(new EventCategoryId(categoryId), "Hiking"),
+                new EventOrganizerDto(new EventOrganizerId(UUID.randomUUID()), new ContactInfoDto("Alpine Club", "Street 1", "a@b.at")),
+                List.of(new EventDateDto(new EventDateId(UUID.randomUUID()), LocalDateTime.of(2027, 1, 10, 17, 0),
                         LocalDateTime.of(2027, 1, 10, 20, 0)))
         );
 

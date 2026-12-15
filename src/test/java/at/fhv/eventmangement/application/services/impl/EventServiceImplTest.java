@@ -7,6 +7,10 @@ import at.fhv.eventmangement.application.form.EventDateForm;
 import at.fhv.eventmangement.application.form.EventForm;
 import at.fhv.eventmangement.application.mappers.EventMapper;
 import at.fhv.eventmangement.application.services.NotificationService;
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 import at.fhv.eventmangement.domain.exceptions.*;
 import at.fhv.eventmangement.domain.model.*;
 import at.fhv.eventmangement.domain.repositories.EventCategoryRepository;
@@ -66,12 +70,11 @@ class EventServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        category = new EventCategory("Hiking");
+        category = EventCategory.create().setId(new EventCategoryId(UUID.randomUUID())).setCategoryName("Hiking");
         // needs an id: canEdit compares organizer ids
-        organizer = EventOrganizer.builder()
-                .id(UUID.randomUUID())
-                .contactInfo(new ContactInfo(EventmanagementApplicationRunner.DEFAULT_ORGANIZER, "Street 1", "org@test.com"))
-                .build();
+        organizer = EventOrganizer.create()
+                .setId(new EventOrganizerId(UUID.randomUUID()))
+                .setContactInfo(new ContactInfo(EventmanagementApplicationRunner.DEFAULT_ORGANIZER, "Street 1", "org@test.com"));
     }
 
     private EventForm validForm() {
@@ -87,27 +90,26 @@ class EventServiceImplTest {
                 .price(new BigDecimal("25.00"))
                 .minParticipants(3)
                 .maxParticipants(20)
-                .eventCategoryId(category.getId())
+                .eventCategoryId(category.getId().id())
                 .build();
     }
 
     // The account of the logged-in user provider, linked to the given organizer (or none)
     private void loggedIn(EventOrganizer linkedOrganizer, Permissions... permissions) {
-        Role role = Role.builder().name("Test").permissions(EnumSet.of(permissions[0], permissions)).build();
-        when(userAccountRepository.findByUsername(USERNAME)).thenReturn(Optional.of(UserAccount.builder()
-                .username(USERNAME)
-                .enabled(true)
-                .role(role)
-                .organizer(linkedOrganizer)
-                .build()));
+        Role role = Role.create().setName("Test").setPermissions(EnumSet.of(permissions[0], permissions));
+        when(userAccountRepository.findByUsername(USERNAME)).thenReturn(Optional.of(UserAccount.create()
+                .setUsername(USERNAME)
+                .setEnabled(true)
+                .setRole(role)
+                .setOrganizer(linkedOrganizer)));
     }
 
     // getEvents
 
     @Test
     void getAllEvents_mapsEveryEventFromRepository() throws Exception {
-        Event first = Event.builder().name("A").build();
-        Event second = Event.builder().name("B").build();
+        Event first = Event.create().setName("A");
+        Event second = Event.create().setName("B");
         EventDto firstDto = mock(EventDto.class);
         EventDto secondDto = mock(EventDto.class);
         when(eventRepository.findAll()).thenReturn(List.of(first, second));
@@ -130,7 +132,7 @@ class EventServiceImplTest {
 
     @Test
     void getManagedEvents_provider_seesOnlyOwnEvents() {
-        Event own = Event.builder().name("Own").build();
+        Event own = Event.create().setName("Own");
         EventDto ownDto = mock(EventDto.class);
         loggedIn(organizer, Permissions.EDIT_OWN_EVENTS);
         when(eventRepository.findByEventOrganizerId(organizer.getId())).thenReturn(List.of(own));
@@ -192,7 +194,7 @@ class EventServiceImplTest {
     @Test
     void addEvent_returnsDtoOfTheSavedEventNotTheUnsavedOne() throws Exception {
         EventForm form = validForm();
-        Event savedWithId = Event.builder().id(UUID.randomUUID()).name(form.getName()).build();
+        Event savedWithId = Event.create().setId(new EventId(UUID.randomUUID())).setName(form.getName());
         EventDto expected = mock(EventDto.class);
         when(eventCategoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
         loggedIn(organizer, Permissions.EVENT_CREATE);
@@ -235,9 +237,9 @@ class EventServiceImplTest {
 
     @Test
     void addEvent_editAllEvents_mayChooseOrganizer() throws Exception {
-        EventOrganizer chosen = EventOrganizer.builder().id(UUID.randomUUID()).build();
+        EventOrganizer chosen = EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID()));
         EventForm form = validForm();
-        form.setEventOrganizerId(chosen.getId());
+        form.setEventOrganizerId(chosen.getId().id());
         when(eventCategoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
         when(eventOrganizerRepository.findById(chosen.getId())).thenReturn(Optional.of(chosen));
         when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -351,9 +353,9 @@ class EventServiceImplTest {
 
     @Test
     void getEventForEdit_foreignEvent_isRejected() {
-        UUID id = UUID.randomUUID();
-        EventOrganizer other = EventOrganizer.builder().id(UUID.randomUUID()).build();
-        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.builder().eventOrganizer(other).build()));
+        EventId id = new EventId(UUID.randomUUID());
+        EventOrganizer other = EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID()));
+        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.create().setEventOrganizer(other)));
         loggedIn(organizer, Permissions.EDIT_OWN_EVENTS);
 
         assertThatThrownBy(() -> eventService.getEventForEdit(id, USERNAME))
@@ -363,20 +365,19 @@ class EventServiceImplTest {
     // update event
 
     private static Customer customer(String name) {
-        return Customer.builder()
-                .id(UUID.randomUUID())
-                .contactInfo(new ContactInfo(name, "Street 1", name + "@test.com"))
-                .build();
+        return Customer.create()
+                .setId(new CustomerId(UUID.randomUUID()))
+                .setContactInfo(new ContactInfo(name, "Street 1", name + "@test.com"));
     }
 
     @Test
     void updateEvent_onlyListsCustomersWhoseNotificationWasSent() throws Exception {
-        UUID id = UUID.randomUUID();
+        EventId id = new EventId(UUID.randomUUID());
         EventForm form = validForm();
-        Event saved = Event.builder().name("Summer Hike").build();
+        Event saved = Event.create().setName("Summer Hike");
         Customer reached = customer("Anna");
         Customer failed = customer("Bernd");
-        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.builder().eventOrganizer(organizer).build()));
+        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.create().setEventOrganizer(organizer)));
         loggedIn(organizer, Permissions.EDIT_OWN_EVENTS);
         when(eventUpdateTransaction.apply(id, form))
                 .thenReturn(new EventUpdateTransaction.Result(saved, List.of(reached, failed)));
@@ -390,9 +391,9 @@ class EventServiceImplTest {
 
     @Test
     void updateEvent_failingUpdateSendsNoNotification() throws Exception {
-        UUID id = UUID.randomUUID();
+        EventId id = new EventId(UUID.randomUUID());
         EventForm form = validForm();
-        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.builder().eventOrganizer(organizer).build()));
+        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.create().setEventOrganizer(organizer)));
         loggedIn(organizer, Permissions.EDIT_OWN_EVENTS);
         when(eventUpdateTransaction.apply(id, form)).thenThrow(new EventAlreadyExistsException());
 
@@ -403,9 +404,9 @@ class EventServiceImplTest {
 
     @Test
     void updateEvent_foreignEvent_isRejectedBeforeAnythingChanges() throws Exception {
-        UUID id = UUID.randomUUID();
-        EventOrganizer other = EventOrganizer.builder().id(UUID.randomUUID()).build();
-        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.builder().eventOrganizer(other).build()));
+        EventId id = new EventId(UUID.randomUUID());
+        EventOrganizer other = EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID()));
+        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.create().setEventOrganizer(other)));
         loggedIn(organizer, Permissions.EDIT_OWN_EVENTS);
 
         assertThatThrownBy(() -> eventService.updateEvent(id, validForm(), USERNAME))
@@ -417,13 +418,13 @@ class EventServiceImplTest {
 
     @Test
     void cancelEvent_onlyListsCustomersWhoseNotificationWasSent() throws Exception {
-        UUID id = UUID.randomUUID();
-        Event saved = Event.builder().name("Summer Hike").eventStatus(EventStatus.CANCELLED).build();
+        EventId id = new EventId(UUID.randomUUID());
+        Event saved = Event.create().setName("Summer Hike").setEventStatus(EventStatus.CANCELLED);
         EventDto expectedDto = mock(EventDto.class);
         Customer reached = customer("Anna");
         Customer failed = customer("Bernd");
 
-        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.builder().eventOrganizer(organizer).build()));
+        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.create().setEventOrganizer(organizer)));
         loggedIn(organizer, Permissions.EDIT_OWN_EVENTS);
         when(eventCancelTransaction.apply(id))
                 .thenReturn(new EventCancelTransaction.Result(saved, List.of(reached, failed)));
@@ -439,8 +440,8 @@ class EventServiceImplTest {
 
     @Test
     void cancelEvent_failingCancellationSendsNoNotification() throws Exception {
-        UUID id = UUID.randomUUID();
-        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.builder().eventOrganizer(organizer).build()));
+        EventId id = new EventId(UUID.randomUUID());
+        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.create().setEventOrganizer(organizer)));
         loggedIn(organizer, Permissions.EDIT_OWN_EVENTS);
         when(eventCancelTransaction.apply(id)).thenThrow(new EventAlreadyCancelledException());
 
@@ -451,9 +452,9 @@ class EventServiceImplTest {
 
     @Test
     void cancelEvent_foreignEvent_isRejectedBeforeAnythingChanges() throws Exception {
-        UUID id = UUID.randomUUID();
-        EventOrganizer other = EventOrganizer.builder().id(UUID.randomUUID()).build();
-        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.builder().eventOrganizer(other).build()));
+        EventId id = new EventId(UUID.randomUUID());
+        EventOrganizer other = EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID()));
+        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.create().setEventOrganizer(other)));
         loggedIn(organizer, Permissions.EDIT_OWN_EVENTS);
 
         assertThatThrownBy(() -> eventService.cancelEvent(id, USERNAME))
@@ -464,11 +465,11 @@ class EventServiceImplTest {
 
     @Test
     void updateEvent_editAllEvents_mayChangeForeignEvent() throws Exception {
-        UUID id = UUID.randomUUID();
+        EventId id = new EventId(UUID.randomUUID());
         EventForm form = validForm();
-        Event saved = Event.builder().name("Summer Hike").build();
-        EventOrganizer other = EventOrganizer.builder().id(UUID.randomUUID()).build();
-        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.builder().eventOrganizer(other).build()));
+        Event saved = Event.create().setName("Summer Hike");
+        EventOrganizer other = EventOrganizer.create().setId(new EventOrganizerId(UUID.randomUUID()));
+        when(eventRepository.findById(id)).thenReturn(Optional.of(Event.create().setEventOrganizer(other)));
         loggedIn(null, Permissions.EDIT_ALL_EVENTS);
         when(eventUpdateTransaction.apply(id, form)).thenReturn(new EventUpdateTransaction.Result(saved, List.of()));
 

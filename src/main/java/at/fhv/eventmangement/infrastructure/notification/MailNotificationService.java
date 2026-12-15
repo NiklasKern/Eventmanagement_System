@@ -11,6 +11,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import at.fhv.eventmangement.domain.model.EventBooking;
+import at.fhv.eventmangement.domain.model.EventDate;
 
 // Sends notifications to customers via email (SMTP)
 @Slf4j
@@ -55,8 +56,8 @@ public class MailNotificationService implements NotificationService {
         }
     }
     @Override
-    public boolean notifyBookingConfirmed(Customer customer, EventBooking booking) {
-        if (customer == null || customer.getContactInfo() == null || booking == null) {
+    public boolean notifyBookingConfirmed(Customer customer, EventBooking booking, Event event) {
+        if (customer == null || customer.getContactInfo() == null || booking == null || event == null) {
             return false;
         }
 
@@ -67,7 +68,7 @@ public class MailNotificationService implements NotificationService {
             return false;
         }
 
-        Event event = booking.getEventDate().getEvent();
+        EventDate eventDate = event.resolveDateOrPlaceholder(booking.getEventDateId());
 
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -87,7 +88,7 @@ public class MailNotificationService implements NotificationService {
                     booking.getBookingNumber(),
                     event.getName(),
                     event.getLocation(),
-                    booking.getEventDate().getStartTime(),
+                    eventDate.getStartTime(),
                     booking.getPlaces(),
                     booking.getPrice()
             ));

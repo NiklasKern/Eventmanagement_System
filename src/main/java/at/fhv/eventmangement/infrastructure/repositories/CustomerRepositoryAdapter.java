@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+
 import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.repositories.CustomerRepository;
 import at.fhv.eventmangement.infrastructure.mappers.CustomerEntityMapper;
@@ -8,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 @Transactional(readOnly = true)
@@ -44,7 +45,7 @@ public class CustomerRepositoryAdapter implements CustomerRepository {
     }
 
     @Override
-    public Optional<Customer> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+    public Optional<Customer> findById(CustomerId id) {
+        return jpa.findById(id.id()).map(mapper::toDomain);
     }
 }

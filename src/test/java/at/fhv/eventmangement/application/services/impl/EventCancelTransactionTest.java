@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.application.services.impl;
 
+import at.fhv.eventmangement.domain.IDs.CustomerId;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyCancelledException;
 import at.fhv.eventmangement.domain.exceptions.EventNotFoundException;
 import at.fhv.eventmangement.domain.model.*;
@@ -37,24 +39,22 @@ class EventCancelTransactionTest {
     @InjectMocks
     private EventCancelTransaction eventCancelTransaction;
 
-    private UUID eventId;
+    private EventId eventId;
     private Event event;
 
     @BeforeEach
     void setUp() {
-        eventId = UUID.randomUUID();
-        event = Event.builder()
-                .id(eventId)
-                .name("Summer Hike")
-                .eventStatus(EventStatus.ACTIVE)
-                .build();
+        eventId = new EventId(UUID.randomUUID());
+        event = Event.create()
+                .setId(eventId)
+                .setName("Summer Hike")
+                .setEventStatus(EventStatus.ACTIVE);
     }
 
     private static Customer customer(String name) {
-        return Customer.builder()
-                .id(UUID.randomUUID())
-                .contactInfo(new ContactInfo(name, "Street 1", name.toLowerCase() + "@test.com"))
-                .build();
+        return Customer.create()
+                .setId(new CustomerId(UUID.randomUUID()))
+                .setContactInfo(new ContactInfo(name, "Street 1", name.toLowerCase() + "@test.com"));
     }
 
     @Test
@@ -63,9 +63,9 @@ class EventCancelTransactionTest {
         Customer bernd = customer("Bernd");
 
         // Anna has two bookings, Bernd has one the result should contain both customers only once.
-        EventBooking booking1 = EventBooking.builder().customer(anna).build();
-        EventBooking booking2 = EventBooking.builder().customer(anna).build();
-        EventBooking booking3 = EventBooking.builder().customer(bernd).build();
+        EventBooking booking1 = EventBooking.create().setCustomer(anna);
+        EventBooking booking2 = EventBooking.create().setCustomer(anna);
+        EventBooking booking3 = EventBooking.create().setCustomer(bernd);
 
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
         when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));

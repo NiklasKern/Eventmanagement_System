@@ -77,7 +77,7 @@ class LoginIntegrationTest {
         Role customer = roleRepository.findByName(Role.CUSTOMER).orElseThrow();
         var account = userAccountService.createAccount(UserAccountForm.builder()
                 .username("blocked").password("Blocked#2026").confirmPassword("Blocked#2026")
-                .roleId(customer.getId()).build());
+                .roleId(customer.getId().id()).build());
         userAccountService.disable(account.id());
 
         mockMvc.perform(formLogin("/login").user("blocked").password("Blocked#2026"))
@@ -90,7 +90,7 @@ class LoginIntegrationTest {
         Role customer = roleRepository.findByName(Role.CUSTOMER).orElseThrow();
         var account = userAccountService.createAccount(UserAccountForm.builder()
                 .username("active").password("Active#2026").confirmPassword("Active#2026")
-                .roleId(customer.getId()).build());
+                .roleId(customer.getId().id()).build());
         MockHttpSession session = loginAndKeepSession("active", "Active#2026");
         mockMvc.perform(get("/access-denied").session(session)).andExpect(status().isOk());
 
@@ -108,7 +108,7 @@ class LoginIntegrationTest {
         Role provider = roleRepository.findByName(Role.EVENT_PROVIDER).orElseThrow();
         var account = userAccountService.createAccount(UserAccountForm.builder()
                 .username("switcher").password("Switch#2026").confirmPassword("Switch#2026")
-                .roleId(customer.getId()).build());
+                .roleId(customer.getId().id()).build());
         MockHttpSession session = loginAndKeepSession("switcher", "Switch#2026");
 
         // customer: no access to the organizer list

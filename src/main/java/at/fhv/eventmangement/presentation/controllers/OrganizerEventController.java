@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.presentation.controllers;
 
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.application.dto.EventCategoryDto;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.dto.EventOrganizerDto;
@@ -135,7 +136,7 @@ public class OrganizerEventController {
                               Authentication authentication) {
         EventDto dto;
         try {
-            dto = eventService.getEventForEdit(id, authentication.getName());
+            dto = eventService.getEventForEdit(new EventId(id), authentication.getName());
         } catch (EventNotFoundException | NotEventOwnerException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_EVENTS;
@@ -151,9 +152,9 @@ public class OrganizerEventController {
                 .price(dto.price())
                 .minParticipants(dto.minParticipants())
                 .maxParticipants(dto.maxParticipants())
-                .eventCategoryId(dto.eventCategory().id())
+                .eventCategoryId(dto.eventCategory().id().id())
                 .eventDates(new ArrayList<>(dto.eventDates().stream()
-                        .map(d -> EventDateForm.builder().id(d.id()).startTime(d.startTime()).endTime(d.endTime()).build())
+                        .map(d -> EventDateForm.builder().id(d.id().id()).startTime(d.startTime()).endTime(d.endTime()).build())
                         .toList()))
                 .build();
         model.addAttribute("event", form);
@@ -177,7 +178,7 @@ public class OrganizerEventController {
 
         EventUpdateResultDto result;
         try {
-            result = eventService.updateEvent(id, form, authentication.getName());
+            result = eventService.updateEvent(new EventId(id), form, authentication.getName());
         } catch (EventNotFoundException | NotEventOwnerException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_EVENTS;
@@ -227,7 +228,7 @@ public class OrganizerEventController {
     public String cancelEvent(@PathVariable UUID id, RedirectAttributes redirectAttributes, Authentication authentication) {
         EventUpdateResultDto result;
         try {
-            result = eventService.cancelEvent(id, authentication.getName());
+            result = eventService.cancelEvent(new EventId(id), authentication.getName());
         } catch (EventNotFoundException | EventAlreadyCancelledException | NotEventOwnerException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return REDIRECT_EVENTS;

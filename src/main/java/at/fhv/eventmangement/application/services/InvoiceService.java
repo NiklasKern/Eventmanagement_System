@@ -1,5 +1,8 @@
 package at.fhv.eventmangement.application.services;
 
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
 import at.fhv.eventmangement.application.dto.InvoiceDto;
 import at.fhv.eventmangement.application.dto.InvoiceReviewDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
@@ -9,21 +12,20 @@ import at.fhv.eventmangement.domain.exceptions.EventNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotFoundException;
 
-import java.util.UUID;
 
 public interface InvoiceService {
-    InvoiceDto previewInvoice(UUID eventId, EventBookingForm form, String username)
+    InvoiceDto previewInvoice(EventId eventId, EventBookingForm form, String username)
             throws EventNotFoundException, CustomerNotFoundException;
 
-    InvoiceDto getInvoice(UUID id, String username) throws InvoiceNotFoundException;
+    InvoiceDto getInvoice(InvoiceId id, String username) throws InvoiceNotFoundException;
 
-    InvoiceDto getInvoiceForBooking(UUID bookingId) throws InvoiceNotFoundException;
+    InvoiceDto getInvoiceForBooking(EventBookingId bookingId) throws InvoiceNotFoundException;
 
-    InvoiceReviewDto getInvoiceReview(UUID id, String username) throws InvoiceNotFoundException;
+    InvoiceReviewDto getInvoiceReview(InvoiceId id, String username) throws InvoiceNotFoundException;
 
-    InvoiceDto requestChanges(UUID id, InvoiceForm form, String username) throws InvoiceNotFoundException, InvoiceNotEditableException;
+    InvoiceDto requestChanges(InvoiceId id, InvoiceForm form, String username) throws InvoiceNotFoundException, InvoiceNotEditableException;
 
-    InvoiceDto confirm(UUID id, String username) throws InvoiceNotFoundException, InvoiceNotEditableException;
+    InvoiceDto confirm(InvoiceId id, String username) throws InvoiceNotFoundException, InvoiceNotEditableException;
 
-    InvoiceDto confirm(UUID id, InvoiceForm form, String username) throws InvoiceNotFoundException, InvoiceNotEditableException;
+    InvoiceDto confirm(InvoiceId id, InvoiceForm form, String username) throws InvoiceNotFoundException, InvoiceNotEditableException;
 }

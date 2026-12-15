@@ -1,6 +1,8 @@
 package at.fhv.eventmangement.infrastructure.security;
 
+import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.model.UserAccount;
+import at.fhv.eventmangement.domain.repositories.RoleRepository;
 import at.fhv.eventmangement.domain.repositories.UserAccountRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
@@ -15,9 +17,11 @@ import java.util.Locale;
 public class AccountUserDetailsService implements UserDetailsService {
 
     private final UserAccountRepository userAccountRepository;
+    private final RoleRepository roleRepository;
 
-    public AccountUserDetailsService(UserAccountRepository userAccountRepository) {
+    public AccountUserDetailsService(UserAccountRepository userAccountRepository, RoleRepository roleRepository) {
         this.userAccountRepository = userAccountRepository;
+        this.roleRepository = roleRepository;
     }
 
     @Override
@@ -26,11 +30,12 @@ public class AccountUserDetailsService implements UserDetailsService {
 
         UserAccount account = userAccountRepository.findByUsername(normalized)
                 .orElseThrow(() -> new UsernameNotFoundException("unknown user"));
+        Role role = roleRepository.findById(account.getRoleId()).orElseThrow();
 
         return User.withUsername(account.getUsername())
                 .password(account.getPasswordHash())
                 .disabled(!account.isEnabled())
-                .authorities(account.getRole().getPermissions().stream()
+                .authorities(role.getPermissions().stream()
                         .map(permission -> new SimpleGrantedAuthority(permission.name()))
                         .toList())
                 .build();

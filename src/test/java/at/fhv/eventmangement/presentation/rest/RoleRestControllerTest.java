@@ -2,6 +2,7 @@ package at.fhv.eventmangement.presentation.rest;
 
 import at.fhv.eventmangement.application.dto.RoleDto;
 import at.fhv.eventmangement.application.services.RoleService;
+import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
 import at.fhv.eventmangement.domain.exceptions.RoleNotFoundException;
@@ -41,7 +42,7 @@ class RoleRestControllerTest {
     private RoleService roleService;
 
     private final UUID id = UUID.randomUUID();
-    private final RoleDto guide = new RoleDto(id, "Guide", "Tour guides",
+    private final RoleDto guide = new RoleDto(new RoleId(id), "Guide", "Tour guides",
             EnumSet.of(Permissions.EVENT_VIEW), false);
 
     private static final String GUIDE_JSON = """
@@ -80,7 +81,7 @@ class RoleRestControllerTest {
 
     @Test
     void getRole_unknown_returns404() throws Exception {
-        when(roleService.getRole(id)).thenThrow(new RoleNotFoundException());
+        when(roleService.getRole(new RoleId(id))).thenThrow(new RoleNotFoundException());
 
         mockMvc.perform(get("/api/admin/roles/{id}", id))
                 .andExpect(status().isNotFound());
@@ -88,7 +89,7 @@ class RoleRestControllerTest {
 
     @Test
     void updateRole_protected_returns409() throws Exception {
-        when(roleService.updateRole(eq(id), any()))
+        when(roleService.updateRole(eq(new RoleId(id)), any()))
                 .thenThrow(new ProtectedRoleException("built-in roles cannot be changed"));
 
         mockMvc.perform(put("/api/admin/roles/{id}", id)
@@ -99,7 +100,7 @@ class RoleRestControllerTest {
 
     @Test
     void deleteRole_inUse_returns409() throws Exception {
-        doThrow(new RoleInUseException()).when(roleService).deleteRole(id);
+        doThrow(new RoleInUseException()).when(roleService).deleteRole(new RoleId(id));
 
         mockMvc.perform(delete("/api/admin/roles/{id}", id))
                 .andExpect(status().isConflict());

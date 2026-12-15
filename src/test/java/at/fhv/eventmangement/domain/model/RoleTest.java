@@ -12,8 +12,8 @@ class RoleTest {
 
     @Test
     void adminMustKeepRoleAndUserManagement() {
-        Role admin = Role.builder().name(Role.ADMIN).builtIn(true)
-                .permissions(EnumSet.allOf(Permissions.class)).build();
+        Role admin = Role.create().setName(Role.ADMIN).setBuiltIn(true)
+                .setPermissions(EnumSet.allOf(Permissions.class));
 
         assertThatThrownBy(() -> admin.changePermissions(EnumSet.of(Permissions.EVENT_VIEW)))
                 .isInstanceOf(ProtectedRoleException.class);
@@ -21,7 +21,7 @@ class RoleTest {
 
     @Test
     void builtInRoleCannotBeRenamed() {
-        Role customer = Role.builder().name(Role.CUSTOMER).builtIn(true).build();
+        Role customer = Role.create().setName(Role.CUSTOMER).setBuiltIn(true);
 
         assertThatThrownBy(() -> customer.changeDetails("Client", "x"))
                 .isInstanceOf(ProtectedRoleException.class);
@@ -29,9 +29,9 @@ class RoleTest {
 
     @Test
     void disabledAccountHasNoPermissions() {
-        Role customer = Role.builder().name(Role.CUSTOMER)
-                .permissions(EnumSet.of(Permissions.BOOK_EVENTS)).build();
-        UserAccount account = UserAccount.builder().username("anna").role(customer).enabled(false).build();
+        Role customer = Role.create().setName(Role.CUSTOMER)
+                .setPermissions(EnumSet.of(Permissions.BOOK_EVENTS));
+        UserAccount account = UserAccount.create().setUsername("anna").setRole(customer).setEnabled(false);
 
         assertThat(account.hasPermission(Permissions.BOOK_EVENTS)).isFalse();
     }

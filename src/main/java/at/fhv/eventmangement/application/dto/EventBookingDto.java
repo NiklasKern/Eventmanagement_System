@@ -1,5 +1,6 @@
 package at.fhv.eventmangement.application.dto;
 
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
 import at.fhv.eventmangement.domain.model.EventBookingStatus;
 import at.fhv.eventmangement.domain.model.EventBookingType;
 import at.fhv.eventmangement.domain.model.PaymentMethod;
@@ -8,10 +9,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 public record EventBookingDto(
-        UUID id,
+        EventBookingId id,
         String bookingNumber,
         CustomerDto customer,
         EventDateDto eventDate,

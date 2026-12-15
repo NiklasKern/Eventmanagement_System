@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+
 import at.fhv.eventmangement.domain.model.EventCategory;
 import at.fhv.eventmangement.domain.repositories.EventCategoryRepository;
 import at.fhv.eventmangement.infrastructure.mappers.EventCategoryEntityMapper;
@@ -8,7 +10,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 @Transactional(readOnly = true)
@@ -35,8 +36,8 @@ public class EventCategoryRepositoryAdapter implements EventCategoryRepository {
     }
 
     @Override
-    public Optional<EventCategory> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+    public Optional<EventCategory> findById(EventCategoryId id) {
+        return jpa.findById(id.id()).map(mapper::toDomain);
     }
 
     @Override

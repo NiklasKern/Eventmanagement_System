@@ -6,6 +6,10 @@ import at.fhv.eventmangement.application.dto.EventDateDto;
 import at.fhv.eventmangement.application.dto.EventDto;
 import at.fhv.eventmangement.application.services.EventBookingService;
 import at.fhv.eventmangement.application.services.EventService;
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
 import at.fhv.eventmangement.domain.model.EventBookingStatus;
 import at.fhv.eventmangement.domain.model.EventBookingType;
@@ -53,15 +57,15 @@ class HomeControllerTest {
     private EventBookingService eventBookingService;
 
     private EventDto event(String name) {
-        return new EventDto(UUID.randomUUID(), name, "A nice walk", "Dornbirn", new BigDecimal("25.50"), 1, 10,
-                "ACTIVE", new EventCategoryDto(UUID.randomUUID(), "Hiking"), null,
-                List.of(new EventDateDto(UUID.randomUUID(), LocalDateTime.of(2027, 6, 1, 9, 0),
+        return new EventDto(new EventId(UUID.randomUUID()), name, "A nice walk", "Dornbirn", new BigDecimal("25.50"), 1, 10,
+                "ACTIVE", new EventCategoryDto(new EventCategoryId(UUID.randomUUID()), "Hiking"), null,
+                List.of(new EventDateDto(new EventDateId(UUID.randomUUID()), LocalDateTime.of(2027, 6, 1, 9, 0),
                         LocalDateTime.of(2027, 6, 1, 17, 0))));
     }
 
     private EventBookingDto booking() {
-        return new EventBookingDto(UUID.randomUUID(), "BK-ABCDEFGH", null,
-                new EventDateDto(UUID.randomUUID(), LocalDateTime.of(2027, 5, 1, 9, 0), LocalDateTime.of(2027, 5, 1, 17, 0)),
+        return new EventBookingDto(new EventBookingId(UUID.randomUUID()), "BK-ABCDEFGH", null,
+                new EventDateDto(new EventDateId(UUID.randomUUID()), LocalDateTime.of(2027, 5, 1, 9, 0), LocalDateTime.of(2027, 5, 1, 17, 0)),
                 EventBookingType.GROUP, 2, new BigDecimal("51.00"), PaymentMethod.CARD, null, null,
                 EventBookingStatus.CONFIRMED, List.of(), null);
     }
@@ -91,7 +95,7 @@ class HomeControllerTest {
                 .andExpect(model().attribute("events", hasSize(3)))
                 .andExpect(content().string(containsString("Summer Hike")))
                 .andExpect(content().string(containsString("25,50 € per person")))
-                .andExpect(content().string(containsString("href=\"/customer/event/" + first.id() + "/book\"")))
+                .andExpect(content().string(containsString("href=\"/customer/event/" + first.id().id() + "/book\"")))
                 .andExpect(content().string(not(containsString("Hidden"))));
     }
 
@@ -154,7 +158,7 @@ class HomeControllerTest {
                 .andExpect(content().string(containsString("Summer Hike")))
                 .andExpect(content().string(containsString("action=\"/customer/events/search\"")))
                 // the link leads to the login and afterwards to the booking dialog
-                .andExpect(content().string(containsString("href=\"/customer/event/" + event.id() + "/book\"")))
+                .andExpect(content().string(containsString("href=\"/customer/event/" + event.id().id() + "/book\"")))
                 .andExpect(content().string(containsString("Log in to book")))
                 .andExpect(content().string(not(containsString("Your next adventure"))));
         verify(eventBookingService, never()).getNextBookingForCurrentCustomer(any());

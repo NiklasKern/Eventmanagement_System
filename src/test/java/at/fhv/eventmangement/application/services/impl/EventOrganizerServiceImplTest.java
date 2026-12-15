@@ -59,7 +59,7 @@ class EventOrganizerServiceImplTest {
 
     @Test
     void getAllOrganizers_mapsEveryOrganizer() {
-        EventOrganizer organizer = new EventOrganizer(new ContactInfo("Alpine Club", "Hauptstrasse 1", "info@alpine.at"));
+        EventOrganizer organizer = EventOrganizer.create().setContactInfo(new ContactInfo("Alpine Club", "Hauptstrasse 1", "info@alpine.at"));
         EventOrganizerDto dto = mock(EventOrganizerDto.class);
         when(eventOrganizerRepository.findAll()).thenReturn(List.of(organizer));
         when(eventOrganizerMapper.toDto(organizer)).thenReturn(dto);

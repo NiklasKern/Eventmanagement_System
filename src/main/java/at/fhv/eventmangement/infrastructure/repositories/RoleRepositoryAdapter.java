@@ -1,5 +1,7 @@
 package at.fhv.eventmangement.infrastructure.repositories;
 
+import at.fhv.eventmangement.domain.IDs.RoleId;
+
 import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.repositories.RoleRepository;
 import at.fhv.eventmangement.infrastructure.mappers.RoleEntityMapper;
@@ -9,7 +11,6 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 @Transactional(readOnly = true)
@@ -30,8 +31,8 @@ public class RoleRepositoryAdapter implements RoleRepository {
     }
 
     @Override
-    public Optional<Role> findById(UUID id) {
-        return jpa.findById(id).map(mapper::toDomain);
+    public Optional<Role> findById(RoleId id) {
+        return jpa.findById(id.id()).map(mapper::toDomain);
     }
 
     @Override
@@ -46,8 +47,8 @@ public class RoleRepositoryAdapter implements RoleRepository {
 
     @Override
     @Transactional
-    public void deleteById(UUID id) {
-        jpa.deleteById(id);
+    public void deleteById(RoleId id) {
+        jpa.deleteById(id.id());
     }
 
     @Override

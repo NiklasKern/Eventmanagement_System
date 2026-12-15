@@ -5,6 +5,7 @@ import at.fhv.eventmangement.application.dto.InvoiceDto;
 import at.fhv.eventmangement.application.form.EventBookingForm;
 import at.fhv.eventmangement.application.services.EventService;
 import at.fhv.eventmangement.application.services.InvoiceService;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.model.EventBookingType;
 import at.fhv.eventmangement.domain.model.InvoiceStatus;
 import at.fhv.eventmangement.domain.exceptions.EventNotFoundException;
@@ -49,7 +50,7 @@ class CustomerEventRestControllerTest {
     @Test
     void unknownEvent_returns404() throws Exception {
         UUID id = UUID.randomUUID();
-        when(eventService.getEventById(id)).thenThrow(new EventNotFoundException());
+        when(eventService.getEventById(new EventId(id))).thenThrow(new EventNotFoundException());
 
         mockMvc.perform(get("/customer/event/{id}/info", id))
                 .andExpect(status().isNotFound())
@@ -64,7 +65,7 @@ class CustomerEventRestControllerTest {
                 new ContactInfoDto("Anna", "Street 1", "anna@example.com"), InvoiceStatus.INTERM, null, List.of(),
                 new BigDecimal("300.00"), new BigDecimal("60.00"), new BigDecimal("360.00"),
                 new BigDecimal("108.00"), new BigDecimal("252.00"), true);
-        when(invoiceService.previewInvoice(eq(id), argThat((EventBookingForm f) ->
+        when(invoiceService.previewInvoice(eq(new EventId(id)), argThat((EventBookingForm f) ->
                 f.getEventBookingType() == EventBookingType.GROUP && Integer.valueOf(2).equals(f.getPlaces())), eq("user")))
                 .thenReturn(preview);
 

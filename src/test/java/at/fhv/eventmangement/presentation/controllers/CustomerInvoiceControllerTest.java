@@ -7,6 +7,11 @@ import at.fhv.eventmangement.application.services.EventBookingService;
 import at.fhv.eventmangement.application.services.EventCategoryService;
 import at.fhv.eventmangement.application.services.EventService;
 import at.fhv.eventmangement.application.services.InvoiceService;
+import at.fhv.eventmangement.domain.IDs.EventBookingId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
+import at.fhv.eventmangement.domain.IDs.InvoiceItemId;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotEditableException;
 import at.fhv.eventmangement.domain.exceptions.InvoiceNotFoundException;
 import at.fhv.eventmangement.domain.model.EventBookingType;
@@ -68,15 +73,15 @@ class CustomerInvoiceControllerTest {
     }
 
     private InvoiceReviewDto review(boolean editable) {
-        EventDto event = new EventDto(UUID.randomUUID(), "Summer Hike", "A nice walk", "Dornbirn",
+        EventDto event = new EventDto(new EventId(UUID.randomUUID()), "Summer Hike", "A nice walk", "Dornbirn",
                 new BigDecimal("150.00"), 1, 10, "ACTIVE", null, null, List.of());
-        EventBookingDto booking = new EventBookingDto(UUID.randomUUID(), "BK-ABCDEFGH", null,
-                new EventDateDto(UUID.randomUUID(), LocalDateTime.of(2027, 5, 1, 9, 0), LocalDateTime.of(2027, 5, 1, 17, 0)),
+        EventBookingDto booking = new EventBookingDto(new EventBookingId(UUID.randomUUID()), "BK-ABCDEFGH", null,
+                new EventDateDto(new EventDateId(UUID.randomUUID()), LocalDateTime.of(2027, 5, 1, 9, 0), LocalDateTime.of(2027, 5, 1, 17, 0)),
                 EventBookingType.GROUP, 2, null, PaymentMethod.CARD, null, null, null, List.of(), null);
-        InvoiceDto invoice = new InvoiceDto(invoiceId, booking.id(), LocalDateTime.of(2026, 11, 23, 10, 0),
+        InvoiceDto invoice = new InvoiceDto(new InvoiceId(invoiceId), booking.id(), LocalDateTime.of(2026, 11, 23, 10, 0),
                 new ContactInfoDto("Anna", "Street 1", "anna@example.com"),
                 editable ? InvoiceStatus.INTERM : InvoiceStatus.FINAL, PaymentMethod.CARD,
-                List.of(new InvoiceItemDto("Summer Hike", 2, new BigDecimal("150.00"), 20,
+                List.of(new InvoiceItemDto(new InvoiceItemId(UUID.randomUUID()), "Summer Hike", 2, new BigDecimal("150.00"), 20,
                         new BigDecimal("300.00"), new BigDecimal("60.00"), new BigDecimal("360.00"))),
                 new BigDecimal("300.00"), new BigDecimal("60.00"), new BigDecimal("360.00"),
                 new BigDecimal("108.00"), new BigDecimal("252.00"), editable);
@@ -91,7 +96,7 @@ class CustomerInvoiceControllerTest {
     @Test
     void showInvoice_interim_showsEditableFormAndTotals() throws Exception {
         InvoiceReviewDto review = review(true);
-        when(invoiceService.getInvoiceReview(invoiceId, "user")).thenReturn(review);
+        when(invoiceService.getInvoiceReview(new InvoiceId(invoiceId), "user")).thenReturn(review);
         when(invoiceMapper.toForm(review.invoice())).thenReturn(prefilled());
 
         mockMvc.perform(get("/customer/invoice/{id}", invoiceId))
@@ -108,7 +113,7 @@ class CustomerInvoiceControllerTest {
     @Test
     void showInvoice_final_isReadOnly() throws Exception {
         InvoiceReviewDto review = review(false);
-        when(invoiceService.getInvoiceReview(invoiceId, "user")).thenReturn(review);
+        when(invoiceService.getInvoiceReview(new InvoiceId(invoiceId), "user")).thenReturn(review);
         when(invoiceMapper.toForm(review.invoice())).thenReturn(prefilled());
 
         mockMvc.perform(get("/customer/invoice/{id}", invoiceId))
@@ -119,7 +124,7 @@ class CustomerInvoiceControllerTest {
 
     @Test
     void showInvoice_unknown_redirectsWithError() throws Exception {
-        when(invoiceService.getInvoiceReview(invoiceId, "user")).thenThrow(new InvoiceNotFoundException());
+        when(invoiceService.getInvoiceReview(new InvoiceId(invoiceId), "user")).thenThrow(new InvoiceNotFoundException());
 
         mockMvc.perform(get("/customer/invoice/{id}", invoiceId))
                 .andExpect(redirectedUrl("/customer/events"))
@@ -137,13 +142,13 @@ class CustomerInvoiceControllerTest {
                 .andExpect(redirectedUrl("/customer/events"))
                 .andExpect(flash().attribute("successMessage", "Invoice confirmed, the final invoice has been issued"));
 
-        verify(invoiceService).confirm(eq(invoiceId), argThat((InvoiceForm f) ->
+        verify(invoiceService).confirm(eq(new InvoiceId(invoiceId)), argThat((InvoiceForm f) ->
                 f.getName().equals("Firma GmbH")), eq("user"));
     }
 
     @Test
     void confirmInvoice_invalid_showsErrorsAndDoesNotConfirm() throws Exception {
-        when(invoiceService.getInvoiceReview(invoiceId, "user")).thenReturn(review(true));
+        when(invoiceService.getInvoiceReview(new InvoiceId(invoiceId), "user")).thenReturn(review(true));
 
         mockMvc.perform(post("/customer/invoice/{id}/confirm", invoiceId).with(csrf())
                         .param("name", "")
@@ -160,7 +165,7 @@ class CustomerInvoiceControllerTest {
 
     @Test
     void confirmInvoice_alreadyFinal_redirectsWithError() throws Exception {
-        when(invoiceService.confirm(eq(invoiceId), any(), eq("user"))).thenThrow(new InvoiceNotEditableException());
+        when(invoiceService.confirm(eq(new InvoiceId(invoiceId)), any(), eq("user"))).thenThrow(new InvoiceNotEditableException());
 
         mockMvc.perform(post("/customer/invoice/{id}/confirm", invoiceId).with(csrf())
                         .param("name", "Anna")
@@ -173,7 +178,7 @@ class CustomerInvoiceControllerTest {
 
     @Test
     void confirmInvoice_unknown_redirectsWithError() throws Exception {
-        when(invoiceService.getInvoiceReview(invoiceId, "user")).thenThrow(new InvoiceNotFoundException());
+        when(invoiceService.getInvoiceReview(new InvoiceId(invoiceId), "user")).thenThrow(new InvoiceNotFoundException());
 
         mockMvc.perform(post("/customer/invoice/{id}/confirm", invoiceId).with(csrf())
                         .param("name", ""))

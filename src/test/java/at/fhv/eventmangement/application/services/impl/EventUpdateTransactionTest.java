@@ -2,6 +2,9 @@ package at.fhv.eventmangement.application.services.impl;
 
 import at.fhv.eventmangement.application.form.EventDateForm;
 import at.fhv.eventmangement.application.form.EventForm;
+import at.fhv.eventmangement.domain.IDs.EventCategoryId;
+import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.exceptions.EventDateHasBookingsException;
 import at.fhv.eventmangement.domain.exceptions.MaxParticipantsBelowBookedPlacesException;
 import at.fhv.eventmangement.domain.model.*;
@@ -45,27 +48,25 @@ class EventUpdateTransactionTest {
     @InjectMocks
     private EventUpdateTransaction eventUpdateTransaction;
 
-    private UUID eventId;
+    private EventId eventId;
     private EventDate date;
     private EventCategory category;
     private Event event;
 
     @BeforeEach
     void setUp() {
-        eventId = UUID.randomUUID();
-        category = EventCategory.builder().id(UUID.randomUUID()).categoryName("Hiking").build();
-        date = EventDate.builder()
-                .id(UUID.randomUUID())
-                .startTime(LocalDateTime.now().plusDays(10))
-                .endTime(LocalDateTime.now().plusDays(10).plusHours(3))
-                .build();
-        event = Event.builder()
-                .id(eventId)
-                .name("Summer Hike")
-                .maxParticipants(20)
-                .eventCategory(category)
-                .eventDates(new ArrayList<>(List.of(date)))
-                .build();
+        eventId = new EventId(UUID.randomUUID());
+        category = EventCategory.create().setId(new EventCategoryId(UUID.randomUUID())).setCategoryName("Hiking");
+        date = EventDate.create()
+                .setId(new EventDateId(UUID.randomUUID()))
+                .setStartTime(LocalDateTime.now().plusDays(10))
+                .setEndTime(LocalDateTime.now().plusDays(10).plusHours(3));
+        event = Event.create()
+                .setId(eventId)
+                .setName("Summer Hike")
+                .setMaxParticipants(20)
+                .setEventCategory(category)
+                .setEventDates(new ArrayList<>(List.of(date)));
         date.setEvent(event);
 
         when(eventRepository.findById(eventId)).thenReturn(Optional.of(event));
@@ -79,13 +80,13 @@ class EventUpdateTransactionTest {
                 .price(new BigDecimal("25.00"))
                 .minParticipants(1)
                 .maxParticipants(maxParticipants)
-                .eventCategoryId(category.getId())
+                .eventCategoryId(category.getId().id())
                 .eventDates(new ArrayList<>(dates))
                 .build();
     }
 
     private EventDateForm keepDate() {
-        return EventDateForm.builder().id(date.getId()).startTime(date.getStartTime()).endTime(date.getEndTime()).build();
+        return EventDateForm.builder().id(date.getId().id()).startTime(date.getStartTime()).endTime(date.getEndTime()).build();
     }
 
     @Test

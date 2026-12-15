@@ -50,7 +50,7 @@
                         <label for="categoryId">Category</label>
                         <select th:field="*{categoryId}">
                             <option value="">all categories</option>
-                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.categoryName}"></option>
+                            <option th:each="c : ${categories}" th:value="${c.id.id}" th:text="${c.categoryName}"></option>
                         </select>
                     </div>
 
@@ -147,7 +147,7 @@
                     </td>
                     <td>
                         <!-- Not logged in: the link leads to the login and afterwards straight to the booking dialog -->
-                        <a class="CreateEventButton" th:href="@{/customer/event/{id}/book(id=${e.id})}"
+                        <a class="CreateEventButton" th:href="@{/customer/event/{id}/book(id=${e.id.id})}"
                            th:if="${currentUser == null or #sets.contains(permissions, 'BOOK_EVENTS')}"
                            th:text="${currentUser == null} ? 'Log in to book' : 'Book'">Book</a></td>
                     </td>
@@ -187,13 +187,13 @@
                 </p>
             </div>
 
-            <form id="bookingForm" th:action="@{/customer/event/{id}/book(id=${event.id})}" th:object="${booking}" method="post">
+            <form id="bookingForm" th:action="@{/customer/event/{id}/book(id=${event.id.id})}" th:object="${booking}" method="post">
 
                 <div class="form-group">
                     <label for="eventDateId">Date *</label>
                     <select th:field="*{eventDateId}" required>
                         <option value="">-- choose a date --</option>
-                        <option th:each="d : ${event.eventDates}" th:value="${d.id}"
+                        <option th:each="d : ${event.eventDates}" th:value="${d.id.id}"
                                 th:text="${#temporals.format(d.startTime, 'dd.MM.yyyy, HH:mm')} + ' – ' + ${#temporals.format(d.endTime, 'dd.MM.yyyy, HH:mm')}"></option>
                     </select>
                 </div>
@@ -289,7 +289,7 @@
         togglePlaces();
 
         const form = document.getElementById('bookingForm');
-        const previewUrl = /*[[@{/customer/event/{id}/invoice-preview(id=${event.id})}]]*/ '';
+        const previewUrl = /*[[@{/customer/event/{id}/invoice-preview(id=${event.id.id})}]]*/ '';
         const money = new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' });
         const dateFormat = new Intl.DateTimeFormat('de-AT', { dateStyle: 'medium' });
         const statusLabels = { INTERM: 'Interim invoice', FINAL: 'Final invoice' };
@@ -412,7 +412,7 @@
                 <span class="InvoiceDate" th:text="${#temporals.format(inv.invoiceDate, 'dd.MM.yyyy')}">01.01.2027</span>
             </div>
 
-            <form id="invoiceForm" th:if="${inv.editable}" th:action="@{/customer/invoice/{id}/confirm(id=${inv.id})}"
+            <form id="invoiceForm" th:if="${inv.editable}" th:action="@{/customer/invoice/{id}/confirm(id=${inv.id.id})}"
                   th:object="${invoiceForm}" method="post">
                 <div class="form-group">
                     <label for="name">Billed to *</label>

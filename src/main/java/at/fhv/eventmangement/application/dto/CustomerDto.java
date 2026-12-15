@@ -1,11 +1,10 @@
 package at.fhv.eventmangement.application.dto;
 
+import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.model.CustomerType;
 
-import java.util.UUID;
-
 public record CustomerDto(
-        UUID id,
+        CustomerId id,
         ContactInfoDto contactInfo,
         String phone,
         CustomerType customerType
