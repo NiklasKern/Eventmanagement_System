@@ -3,8 +3,8 @@ package at.fhv.eventmangement.application.services.impl;
 import at.fhv.eventmangement.application.dto.EventCategoryDto;
 import at.fhv.eventmangement.application.mappers.EventCategoryMapper;
 import at.fhv.eventmangement.application.form.EventCategoryForm;
-import at.fhv.eventmangement.domain.model.EventCategoryBuilder;
 import at.fhv.eventmangement.domain.exceptions.EventCategoryAlreadyExistsException;
+import at.fhv.eventmangement.domain.model.EventCategory;
 import at.fhv.eventmangement.domain.repositories.EventCategoryRepository;
 import at.fhv.eventmangement.application.services.EventCategoryService;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,8 +38,8 @@ public class EventCategoryServiceImpl implements EventCategoryService {
             throw new EventCategoryAlreadyExistsException();
         }
 
-        eventCategoryRepository.save(EventCategoryBuilder.eventCategory()
-                .categoryName(name)
+        eventCategoryRepository.save(EventCategory.builder()
+                .setCategoryName(name)
                 .build());
     }
 

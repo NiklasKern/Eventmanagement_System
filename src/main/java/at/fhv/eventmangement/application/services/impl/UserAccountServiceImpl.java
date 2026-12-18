@@ -17,7 +17,6 @@ import at.fhv.eventmangement.domain.model.Customer;
 import at.fhv.eventmangement.domain.model.EventOrganizer;
 import at.fhv.eventmangement.domain.model.Role;
 import at.fhv.eventmangement.domain.model.UserAccount;
-import at.fhv.eventmangement.domain.model.UserAccountBuilder;
 import at.fhv.eventmangement.domain.repositories.CustomerRepository;
 import at.fhv.eventmangement.domain.repositories.EventOrganizerRepository;
 import at.fhv.eventmangement.domain.repositories.RoleRepository;
@@ -86,13 +85,13 @@ public class UserAccountServiceImpl implements UserAccountService {
         CustomerId customerId = linkableCustomerId(form.getCustomerId() == null ? null : new CustomerId(form.getCustomerId()), null);
         EventOrganizerId organizerId = linkableOrganizerId(form.getOrganizerId() == null ? null : new EventOrganizerId(form.getOrganizerId()), null);
 
-        UserAccount account = UserAccountBuilder.userAccount()
-                .username(username)
-                .passwordHash(passwordHasher.hash(form.getPassword()))
-                .enabled(true)
-                .roleId(role.getId())
-                .customerId(customerId)
-                .organizerId(organizerId)
+        UserAccount account = UserAccount.builder()
+                .setUsername(username)
+                .setPasswordHash(passwordHasher.hash(form.getPassword()))
+                .setEnabled(true)
+                .setRoleId(role.getId())
+                .setCustomerId(customerId)
+                .setOrganizerId(organizerId)
                 .build();
 
         return userAccountMapper.toDto(userAccountRepository.save(account), role);
