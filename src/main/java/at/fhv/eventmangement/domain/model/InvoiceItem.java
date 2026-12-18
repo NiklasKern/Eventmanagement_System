@@ -1,14 +1,17 @@
 package at.fhv.eventmangement.domain.model;
 
+import at.fhv.eventmangement.domain.IDs.InvoiceId;
 import at.fhv.eventmangement.domain.IDs.InvoiceItemId;
+import at.fhv.eventmangement.domain.exceptions.DomainValidationException;
+import at.fhv.eventmangement.domain.exceptions.ValidationError;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
-import at.fhv.eventmangement.domain.IDs.InvoiceId;
-import org.jilt.Builder;
 
 public class InvoiceItem {
     public static final int STANDARD_VAT_RATE = 20;
@@ -24,16 +27,19 @@ public class InvoiceItem {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    @Builder
-    public InvoiceItem(Integer vatRate, InvoiceItemId id, InvoiceId invoiceId, String description, Integer quantity, BigDecimal unitPrice, LocalDateTime created, LocalDateTime updated) {
-        this.vatRate = vatRate;
-        this.id = id;
-        this.invoiceId = invoiceId;
-        this.description = description;
-        this.quantity = quantity;
-        this.unitPrice = unitPrice;
-        this.created = created;
-        this.updated = updated;
+    public InvoiceItem(Builder b) {
+        this.vatRate = b.vatRate;
+        this.id = b.id;
+        this.invoiceId = b.invoiceId;
+        this.description = b.description;
+        this.quantity = b.quantity;
+        this.unitPrice = b.unitPrice;
+        this.created = b.created;
+        this.updated = b.updated;
+    }
+
+    public static Builder builder(){
+        return new Builder();
     }
 
     public static InvoiceItem forBooking(EventBooking booking, Event event) {
@@ -46,11 +52,11 @@ public class InvoiceItem {
     }
 
     public static InvoiceItem withStandardVat(String description, int quantity, BigDecimal unitPrice) {
-        return InvoiceItemBuilder.invoiceItem()
-                .description(description)
-                .quantity(quantity)
-                .unitPrice(unitPrice)
-                .vatRate(STANDARD_VAT_RATE)
+        return InvoiceItem.builder()
+                .setDescription(description)
+                .setQuantity(quantity)
+                .setUnitPrice(unitPrice)
+                .setVatRate(STANDARD_VAT_RATE)
                 .build();
     }
 
@@ -109,5 +115,88 @@ public class InvoiceItem {
     @Override
     public int hashCode() {
         return Objects.hash(invoiceId, description, quantity, unitPrice, vatRate);
+    }
+
+    public static final class Builder
+    {
+        private InvoiceItemId id;
+        private InvoiceId invoiceId;
+        private String description;
+        private Integer quantity;
+        private BigDecimal unitPrice;
+        private Integer vatRate;
+        private LocalDateTime created;
+        private LocalDateTime updated;
+
+        public Builder setId(InvoiceItemId id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder setInvoiceId(InvoiceId invoiceId) {
+            this.invoiceId = invoiceId;
+            return this;
+        }
+
+        public Builder setDescription(String description) {
+            this.description = description;
+            return this;
+        }
+
+        public Builder setQuantity(Integer quantity) {
+            this.quantity = quantity;
+            return this;
+        }
+
+        public Builder setUnitPrice(BigDecimal unitPrice) {
+            this.unitPrice = unitPrice;
+            return this;
+        }
+
+        public Builder setVatRate(Integer vatRate) {
+            this.vatRate = vatRate;
+            return this;
+        }
+
+        public Builder setCreated(LocalDateTime created) {
+            this.created = created;
+            return this;
+        }
+
+        public Builder setUpdated(LocalDateTime updated) {
+            this.updated = updated;
+            return this;
+        }
+
+        public InvoiceItem build()
+        {
+            List<ValidationError> errors = new ArrayList<>();
+
+            if(description == null || description.isBlank())
+            {
+                errors.add(new ValidationError("description","must not be empty"));
+            }
+
+            if(quantity == null || quantity <= 0)
+            {
+                errors.add(new ValidationError("quantity","must be greater than 0"));
+            }
+
+            if(unitPrice == null || unitPrice.signum() < 0)
+            {
+                errors.add(new ValidationError("unitPrice","must not be negative"));
+            }
+
+            if(vatRate == null || vatRate < 0)
+            {
+                errors.add(new ValidationError("vatRate","must not be negative"));
+            }
+
+            if (!errors.isEmpty()) {
+                throw new DomainValidationException("InvoiceItem", errors);
+            }
+
+            return new InvoiceItem(this);
+        }
     }
 }

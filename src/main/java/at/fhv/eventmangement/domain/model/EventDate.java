@@ -1,10 +1,14 @@
 package at.fhv.eventmangement.domain.model;
 
 import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.exceptions.DomainValidationException;
 import at.fhv.eventmangement.domain.exceptions.EventDateHasBookingsException;
 import at.fhv.eventmangement.domain.exceptions.MaxParticipantsBelowBookedPlacesException;
+import at.fhv.eventmangement.domain.exceptions.ValidationError;
+
 import java.time.LocalDateTime;
-import org.jilt.Builder;
+import java.util.ArrayList;
+import java.util.List;
 
 public class EventDate {
     private EventDateId id;
@@ -13,13 +17,16 @@ public class EventDate {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    @Builder
-    public EventDate(EventDateId id, LocalDateTime startTime, LocalDateTime endTime, LocalDateTime created, LocalDateTime updated) {
-        this.id = id;
-        this.startTime = startTime;
-        this.endTime = endTime;
-        this.created = created;
-        this.updated = updated;
+    public EventDate(Builder b) {
+        this.id = b.id;
+        this.startTime = b.startTime;
+        this.endTime = b.endTime;
+        this.created = b.created;
+        this.updated = b.updated;
+    }
+
+    public static Builder builder(){
+        return new Builder();
     }
 
     public LocalDateTime getCreated() {
@@ -75,5 +82,65 @@ public class EventDate {
     public void reschedule(LocalDateTime startTime, LocalDateTime endTime) {
         this.startTime = startTime;
         this.endTime = endTime;
+    }
+
+    public static final class Builder
+    {
+        private EventDateId id;
+        private LocalDateTime startTime;
+        private LocalDateTime endTime;
+        private LocalDateTime created;
+        private LocalDateTime updated;
+
+        public Builder setId(EventDateId id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder setStartTime(LocalDateTime startTime) {
+            this.startTime = startTime;
+            return this;
+        }
+
+        public Builder setEndTime(LocalDateTime endTime) {
+            this.endTime = endTime;
+            return this;
+        }
+
+        public Builder setCreated(LocalDateTime created) {
+            this.created = created;
+            return this;
+        }
+
+        public Builder setUpdated(LocalDateTime updated) {
+            this.updated = updated;
+            return this;
+        }
+
+        public EventDate build()
+        {
+            List<ValidationError> errors = new ArrayList<>();
+
+            if(startTime == null)
+            {
+                errors.add(new ValidationError("startTime","must not be null"));
+            }
+
+            if(endTime == null)
+            {
+                errors.add(new ValidationError("endTime","must not be null"));
+            }
+
+            if(startTime != null && endTime != null && !endTime.isAfter(startTime))
+            {
+                errors.add(new ValidationError("endTime","event end has to be after event start"));
+            }
+
+            if (!errors.isEmpty()) {
+                throw new DomainValidationException("EventDate", errors);
+            }
+
+            return new EventDate(this);
+        }
     }
 }

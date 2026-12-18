@@ -4,16 +4,17 @@ import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.IDs.EventBookingId;
 import at.fhv.eventmangement.domain.IDs.EventDateId;
 import at.fhv.eventmangement.domain.IDs.EventId;
+import at.fhv.eventmangement.domain.exceptions.DomainValidationException;
 import at.fhv.eventmangement.domain.exceptions.EventDateNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.EventNotBookableException;
 import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
+import at.fhv.eventmangement.domain.exceptions.ValidationError;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.jilt.Builder;
 
 public class EventBooking {
     private EventBookingId id;
@@ -32,23 +33,26 @@ public class EventBooking {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    @Builder
-    public EventBooking(LocalDateTime updated, LocalDateTime created, List<EventParticipant> eventParticipants, EventBookingStatus eventBookingStatus, LocalDate cancellationDate, LocalDate optionDate, PaymentMethod paymentMethod, BigDecimal price, Integer places, EventBookingType eventBookingType, EventId eventId, EventDateId eventDateId, CustomerId customerId, String bookingNumber, EventBookingId id) {
-        this.updated = updated;
-        this.created = created;
-        this.eventParticipants = eventParticipants != null ? eventParticipants : new ArrayList<>();
-        this.eventBookingStatus = eventBookingStatus;
-        this.cancellationDate = cancellationDate;
-        this.optionDate = optionDate;
-        this.paymentMethod = paymentMethod;
-        this.price = price;
-        this.places = places;
-        this.eventBookingType = eventBookingType;
-        this.eventId = eventId;
-        this.eventDateId = eventDateId;
-        this.customerId = customerId;
-        this.bookingNumber = bookingNumber;
-        this.id = id;
+    public EventBooking(Builder b) {
+        this.updated = b.updated;
+        this.created = b.created;
+        this.eventParticipants = b.eventParticipants != null ? b.eventParticipants : new ArrayList<>();
+        this.eventBookingStatus = b.eventBookingStatus;
+        this.cancellationDate = b.cancellationDate;
+        this.optionDate = b.optionDate;
+        this.paymentMethod = b.paymentMethod;
+        this.price = b.price;
+        this.places = b.places;
+        this.eventBookingType = b.eventBookingType;
+        this.eventId = b.eventId;
+        this.eventDateId = b.eventDateId;
+        this.customerId = b.customerId;
+        this.bookingNumber = b.bookingNumber;
+        this.id = b.id;
+    }
+
+    public static Builder builder(){
+        return new Builder();
     }
 
     public EventBookingId getId() {
@@ -137,16 +141,16 @@ public class EventBooking {
         int effectivePlaces = resolvePlaces(bookingType, requestedPlaces);
         event.ensureEnoughPlaces(alreadyBookedPlaces, effectivePlaces);
 
-        return EventBookingBuilder.eventBooking()
-                .bookingNumber(bookingNumber)
-                .eventId(event.getId())
-                .eventDateId(eventDate.getId())
-                .customerId(customerId)
-                .eventBookingType(bookingType)
-                .places(effectivePlaces)
-                .price(event.calculatePrice(effectivePlaces))
-                .paymentMethod(paymentMethod)
-                .eventBookingStatus(EventBookingStatus.CONFIRMED)
+        return EventBooking.builder()
+                .setBookingNumber(bookingNumber)
+                .setEventId(event.getId())
+                .setEventDateId(eventDate.getId())
+                .setCustomerId(customerId)
+                .setEventBookingType(bookingType)
+                .setPlaces(effectivePlaces)
+                .setPrice(event.calculatePrice(effectivePlaces))
+                .setPaymentMethod(paymentMethod)
+                .setEventBookingStatus(EventBookingStatus.CONFIRMED)
                 .build();
 
 
@@ -195,13 +199,143 @@ public class EventBooking {
         int places = bookingType == EventBookingType.GROUP
                 && requestedPlaces != null && requestedPlaces > 0 ? requestedPlaces : 1;
 
-        return EventBookingBuilder.eventBooking()
-                .customerId(customerId)
-                .eventId(event.getId())
-                .eventDateId(eventDateId)
-                .eventBookingType(bookingType)
-                .places(places)
-                .paymentMethod(paymentMethod)
+        return EventBooking.builder()
+                .setCustomerId(customerId)
+                .setEventId(event.getId())
+                .setEventDateId(eventDateId)
+                .setEventBookingType(bookingType)
+                .setPlaces(places)
+                .setPaymentMethod(paymentMethod)
                 .build();
+    }
+
+    public static final class Builder
+    {
+        private EventBookingId id;
+        private String bookingNumber;
+        private CustomerId customerId;
+        private EventId eventId;
+        private EventDateId eventDateId;
+        private EventBookingType eventBookingType;
+        private Integer places;
+        private BigDecimal price;
+        private PaymentMethod paymentMethod;
+        private LocalDate optionDate;
+        private LocalDate cancellationDate;
+        private EventBookingStatus eventBookingStatus;
+        private List<EventParticipant> eventParticipants;
+        private LocalDateTime created;
+        private LocalDateTime updated;
+
+        public Builder setId(EventBookingId id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder setBookingNumber(String bookingNumber) {
+            this.bookingNumber = bookingNumber;
+            return this;
+        }
+
+        public Builder setCustomerId(CustomerId customerId) {
+            this.customerId = customerId;
+            return this;
+        }
+
+        public Builder setEventId(EventId eventId) {
+            this.eventId = eventId;
+            return this;
+        }
+
+        public Builder setEventDateId(EventDateId eventDateId) {
+            this.eventDateId = eventDateId;
+            return this;
+        }
+
+        public Builder setEventBookingType(EventBookingType eventBookingType) {
+            this.eventBookingType = eventBookingType;
+            return this;
+        }
+
+        public Builder setPlaces(Integer places) {
+            this.places = places;
+            return this;
+        }
+
+        public Builder setPrice(BigDecimal price) {
+            this.price = price;
+            return this;
+        }
+
+        public Builder setPaymentMethod(PaymentMethod paymentMethod) {
+            this.paymentMethod = paymentMethod;
+            return this;
+        }
+
+        public Builder setOptionDate(LocalDate optionDate) {
+            this.optionDate = optionDate;
+            return this;
+        }
+
+        public Builder setCancellationDate(LocalDate cancellationDate) {
+            this.cancellationDate = cancellationDate;
+            return this;
+        }
+
+        public Builder setEventBookingStatus(EventBookingStatus eventBookingStatus) {
+            this.eventBookingStatus = eventBookingStatus;
+            return this;
+        }
+
+        public Builder setEventParticipants(List<EventParticipant> eventParticipants) {
+            this.eventParticipants = eventParticipants;
+            return this;
+        }
+
+        public Builder setCreated(LocalDateTime created) {
+            this.created = created;
+            return this;
+        }
+
+        public Builder setUpdated(LocalDateTime updated) {
+            this.updated = updated;
+            return this;
+        }
+
+        public EventBooking build()
+        {
+            List<ValidationError> errors = new ArrayList<>();
+
+            if(eventDateId == null)
+            {
+                errors.add(new ValidationError("eventDateId","must not be null"));
+            }
+
+            if(eventBookingType == null)
+            {
+                errors.add(new ValidationError("eventBookingType","must not be null"));
+            }
+
+            if(places != null && places <= 0)
+            {
+                errors.add(new ValidationError("places","must be greater than 0"));
+            }
+
+            if(eventBookingType == EventBookingType.GROUP && places == null)
+            {
+                errors.add(new ValidationError("places","please enter the number of places"));
+            }
+
+            if(paymentMethod == null)
+            {
+                errors.add(new ValidationError("paymentMethod","must not be null"));
+            }
+
+            if (!errors.isEmpty()) {
+                throw new DomainValidationException("EventBooking", errors);
+            }
+
+            return new EventBooking(this);
+        }
     }
 }
