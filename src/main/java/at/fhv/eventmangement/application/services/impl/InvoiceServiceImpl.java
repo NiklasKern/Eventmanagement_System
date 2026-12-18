@@ -158,10 +158,10 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     private void applyChanges(Invoice invoice, InvoiceForm form) throws InvoiceNotEditableException {
         invoice.requestChanges(
-                ContactInfoBuilder.contactInfo()
-                        .name(form.getName().trim())
-                        .address(form.getAddress().trim())
-                        .email(form.getEmail().trim())
+                ContactInfo.builder()
+                        .setName(form.getName().trim())
+                        .setAddress(form.getAddress().trim())
+                        .setEmail(form.getEmail().trim())
                         .build(),
                 form.getPaymentMethod());
     }

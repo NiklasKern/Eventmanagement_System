@@ -1,14 +1,17 @@
 package at.fhv.eventmangement.domain.model;
 
 import at.fhv.eventmangement.domain.IDs.RoleId;
+import at.fhv.eventmangement.domain.exceptions.DomainValidationException;
 import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
 import at.fhv.eventmangement.domain.exceptions.RoleInUseException;
+import at.fhv.eventmangement.domain.exceptions.ValidationError;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
-import org.jilt.Builder;
 
 public class Role {
     private RoleId id;
@@ -94,11 +97,11 @@ public class Role {
 
     //Creates a new custom (non-built-in) role with normalized details and permissions
     public static Role createCustom(String name, String description, Set<Permissions> permissions) {
-        return RoleBuilder.role()
-                .name(name != null ? name.trim() : null)
-                .description(blankToNull(description))
-                .permissions(toEnumSet(permissions))
-                .builtIn(false)
+        return Role.builder()
+                .setName(name != null ? name.trim() : null)
+                .setDescription(blankToNull(description))
+                .setPermissions(toEnumSet(permissions))
+                .setBuiltIn(false)
                 .build();
     }
     /**
@@ -112,23 +115,26 @@ public class Role {
      * Creates a new built-in role with its initial default permissions.
      */
     public static Role createBuiltIn(String name, Set<Permissions> permissions) {
-        return RoleBuilder.role()
-                .name(name != null ? name.trim() : null)
-                .description("Built-in role")
-                .permissions(toEnumSet(permissions))
-                .builtIn(true)
+        return Role.builder()
+                .setName(name != null ? name.trim() : null)
+                .setDescription("Built-in role")
+                .setPermissions(toEnumSet(permissions))
+                .setBuiltIn(true)
                 .build();
     }
 
-    @Builder
-    public Role(RoleId id, LocalDateTime created, LocalDateTime updated, String name, String description, Set<Permissions> permissions, boolean builtIn) {
-        this.id = id;
-        this.created = created;
-        this.updated = updated;
-        this.name = name;
-        this.description = description;
-        this.permissions = permissions != null ? permissions : EnumSet.noneOf(Permissions.class);
-        this.builtIn = builtIn;
+    public Role(Builder b) {
+        this.id = b.id;
+        this.created = b.created;
+        this.updated = b.updated;
+        this.name = b.name;
+        this.description = b.description;
+        this.permissions = b.permissions != null ? b.permissions : EnumSet.noneOf(Permissions.class);
+        this.builtIn = b.builtIn;
+    }
+
+    public static Builder builder(){
+        return new Builder();
     }
 
     public RoleId getId() {
@@ -153,5 +159,77 @@ public class Role {
 
     public boolean isBuiltIn() {
         return builtIn;
+    }
+
+    public static final class Builder
+    {
+        private RoleId id;
+        private LocalDateTime created;
+        private LocalDateTime updated;
+        private String name;
+        private String description;
+        private Set<Permissions> permissions;
+        private boolean builtIn;
+
+        public Builder setId(RoleId id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder setCreated(LocalDateTime created) {
+            this.created = created;
+            return this;
+        }
+
+        public Builder setUpdated(LocalDateTime updated) {
+            this.updated = updated;
+            return this;
+        }
+
+        public Builder setName(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder setDescription(String description) {
+            this.description = description;
+            return this;
+        }
+
+        public Builder setPermissions(Set<Permissions> permissions) {
+            this.permissions = permissions;
+            return this;
+        }
+
+        public Builder setBuiltIn(boolean builtIn) {
+            this.builtIn = builtIn;
+            return this;
+        }
+
+        public Role build()
+        {
+            List<ValidationError> errors = new ArrayList<>();
+
+            if(name == null || name.isBlank())
+            {
+                errors.add(new ValidationError("name","must not be empty"));
+            }
+
+            if(name != null && name.length() > 50)
+            {
+                errors.add(new ValidationError("name","role name can not be longer than 50 characters"));
+            }
+
+            if(description != null && description.length() > 255)
+            {
+                errors.add(new ValidationError("description","description can not be longer than 255 characters"));
+            }
+
+            if (!errors.isEmpty()) {
+                throw new DomainValidationException("Role", errors);
+            }
+
+            return new Role(this);
+        }
     }
 }

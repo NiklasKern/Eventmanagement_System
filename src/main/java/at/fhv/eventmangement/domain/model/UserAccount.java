@@ -4,15 +4,18 @@ import at.fhv.eventmangement.domain.IDs.CustomerId;
 import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
 import at.fhv.eventmangement.domain.IDs.RoleId;
 import at.fhv.eventmangement.domain.IDs.UserAccountId;
-import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
 import at.fhv.eventmangement.domain.exceptions.CustomerNotFoundException;
-import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
+import at.fhv.eventmangement.domain.exceptions.DomainValidationException;
 import at.fhv.eventmangement.domain.exceptions.EventOrganizerNotFoundException;
+import at.fhv.eventmangement.domain.exceptions.NotEventOwnerException;
+import at.fhv.eventmangement.domain.exceptions.ProtectedRoleException;
+import at.fhv.eventmangement.domain.exceptions.ValidationError;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import org.jilt.Builder;
 
 public class UserAccount {
     private UserAccountId id;
@@ -27,17 +30,20 @@ public class UserAccount {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    @Builder
-    public UserAccount(UserAccountId id, String username, String passwordHash, boolean enabled, RoleId roleId, CustomerId customerId, EventOrganizerId organizerId, LocalDateTime created, LocalDateTime updated) {
-        this.id = id;
-        this.username = username;
-        this.passwordHash = passwordHash;
-        this.enabled = enabled;
-        this.roleId = roleId;
-        this.customerId = customerId;
-        this.organizerId = organizerId;
-        this.created = created;
-        this.updated = updated;
+    public UserAccount(Builder b) {
+        this.id = b.id;
+        this.username = b.username;
+        this.passwordHash = b.passwordHash;
+        this.enabled = b.enabled;
+        this.roleId = b.roleId;
+        this.customerId = b.customerId;
+        this.organizerId = b.organizerId;
+        this.created = b.created;
+        this.updated = b.updated;
+    }
+
+    public static Builder builder(){
+        return new Builder();
     }
 
     // Normalizes a username by trimming whitespace and converting it to lowercase.
@@ -191,5 +197,97 @@ public class UserAccount {
 
     public LocalDateTime getUpdated() {
         return updated;
+    }
+
+    public static final class Builder
+    {
+        private UserAccountId id;
+        private String username;
+        private String passwordHash;
+        private boolean enabled;
+        private RoleId roleId;
+        private CustomerId customerId;
+        private EventOrganizerId organizerId;
+        private LocalDateTime created;
+        private LocalDateTime updated;
+
+        public Builder setId(UserAccountId id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder setUsername(String username) {
+            this.username = username;
+            return this;
+        }
+
+        public Builder setPasswordHash(String passwordHash) {
+            this.passwordHash = passwordHash;
+            return this;
+        }
+
+        public Builder setEnabled(boolean enabled) {
+            this.enabled = enabled;
+            return this;
+        }
+
+        public Builder setRoleId(RoleId roleId) {
+            this.roleId = roleId;
+            return this;
+        }
+
+        public Builder setCustomerId(CustomerId customerId) {
+            this.customerId = customerId;
+            return this;
+        }
+
+        public Builder setOrganizerId(EventOrganizerId organizerId) {
+            this.organizerId = organizerId;
+            return this;
+        }
+
+        public Builder setCreated(LocalDateTime created) {
+            this.created = created;
+            return this;
+        }
+
+        public Builder setUpdated(LocalDateTime updated) {
+            this.updated = updated;
+            return this;
+        }
+
+        public UserAccount build()
+        {
+            List<ValidationError> errors = new ArrayList<>();
+
+            if(username == null || username.isBlank())
+            {
+                errors.add(new ValidationError("username","username can not be empty"));
+            }
+            else if(username.length() < 3 || username.length() > 25)
+            {
+                errors.add(new ValidationError("username","username has to be between 3 and 25 characters long"));
+            }
+            else if(!username.matches("^[A-Za-z0-9._-]*$"))
+            {
+                errors.add(new ValidationError("username","username may only contain letters, numbers, '.', '_' and '-'"));
+            }
+
+            if(passwordHash == null || passwordHash.isBlank())
+            {
+                errors.add(new ValidationError("passwordHash","must not be empty"));
+            }
+
+            if(roleId == null)
+            {
+                errors.add(new ValidationError("roleId","must not be null"));
+            }
+
+            if (!errors.isEmpty()) {
+                throw new DomainValidationException("UserAccount", errors);
+            }
+
+            return new UserAccount(this);
+        }
     }
 }

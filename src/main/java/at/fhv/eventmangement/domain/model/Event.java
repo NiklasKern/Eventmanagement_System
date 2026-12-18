@@ -1,20 +1,21 @@
 package at.fhv.eventmangement.domain.model;
 
 import at.fhv.eventmangement.domain.IDs.EventCategoryId;
-import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.IDs.EventDateId;
+import at.fhv.eventmangement.domain.IDs.EventId;
 import at.fhv.eventmangement.domain.IDs.EventOrganizerId;
+import at.fhv.eventmangement.domain.exceptions.DomainValidationException;
 import at.fhv.eventmangement.domain.exceptions.EventAlreadyCancelledException;
 import at.fhv.eventmangement.domain.exceptions.EventDateNotFoundException;
 import at.fhv.eventmangement.domain.exceptions.EventNotBookableException;
 import at.fhv.eventmangement.domain.exceptions.NotEnoughPlacesException;
+import at.fhv.eventmangement.domain.exceptions.ValidationError;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import org.jilt.Builder;
 
 public class Event {
     private EventId id;
@@ -31,21 +32,24 @@ public class Event {
     private LocalDateTime created;
     private LocalDateTime updated;
 
-    @Builder
-    public Event(LocalDateTime updated, LocalDateTime created, List<EventDate> eventDates, EventOrganizerId eventOrganizerId, EventCategoryId eventCategoryId, EventStatus eventStatus, int maxParticipants, int minParticipants, BigDecimal price, String location, String description, String name, EventId id) {
-        this.updated = updated;
-        this.created = created;
-        this.eventDates = eventDates != null ? eventDates : new ArrayList<>();
-        this.eventOrganizerId = eventOrganizerId;
-        this.eventCategoryId = eventCategoryId;
-        this.eventStatus = eventStatus;
-        this.maxParticipants = maxParticipants;
-        this.minParticipants = minParticipants;
-        this.price = price;
-        this.location = location;
-        this.description = description;
-        this.name = name;
-        this.id = id;
+    public Event(Builder b) {
+        this.updated = b.updated;
+        this.created = b.created;
+        this.eventDates = b.eventDates != null ? b.eventDates : new ArrayList<>();
+        this.eventOrganizerId = b.eventOrganizerId;
+        this.eventCategoryId = b.eventCategoryId;
+        this.eventStatus = b.eventStatus;
+        this.maxParticipants = b.maxParticipants;
+        this.minParticipants = b.minParticipants;
+        this.price = b.price;
+        this.location = b.location;
+        this.description = b.description;
+        this.name = b.name;
+        this.id = b.id;
+    }
+
+    public static Builder builder(){
+        return new Builder();
     }
 
     public EventId getId() {
@@ -149,9 +153,9 @@ public class Event {
     //Creates a new event date for this event.
 
     public EventDate createDate(LocalDateTime startTime, LocalDateTime endTime) {
-        return EventDateBuilder.eventDate()
-                .startTime(startTime)
-                .endTime(endTime)
+        return EventDate.builder()
+                .setStartTime(startTime)
+                .setEndTime(endTime)
                 .build();
     }
 
@@ -184,12 +188,145 @@ public class Event {
     // Finds the event date matching the given ID, or returns an unsaved placeholder date.
 
     public EventDate resolveDateOrPlaceholder(EventDateId eventDateId) {
-        return findDate(eventDateId).orElseGet(() -> EventDateBuilder.eventDate().build());
+        return findDate(eventDateId).orElseGet(() -> new EventDate(EventDate.builder()));
     }
 
     private Optional<EventDate> findDate(EventDateId eventDateId) {
         return this.eventDates.stream()
                 .filter(d -> d.getId() != null && d.getId().equals(eventDateId))
                 .findFirst();
+    }
+
+    public static final class Builder
+    {
+        private EventId id;
+        private String name;
+        private String description;
+        private String location;
+        private BigDecimal price;
+        private int minParticipants;
+        private int maxParticipants;
+        private EventStatus eventStatus;
+        private EventCategoryId eventCategoryId;
+        private EventOrganizerId eventOrganizerId;
+        private List<EventDate> eventDates;
+        private LocalDateTime created;
+        private LocalDateTime updated;
+
+        public Builder setId(EventId id) {
+            this.id = id;
+            return this;
+        }
+
+        public Builder setName(String name) {
+            this.name = name;
+            return this;
+        }
+
+        public Builder setDescription(String description) {
+            this.description = description;
+            return this;
+        }
+
+        public Builder setLocation(String location) {
+            this.location = location;
+            return this;
+        }
+
+        public Builder setPrice(BigDecimal price) {
+            this.price = price;
+            return this;
+        }
+
+        public Builder setMinParticipants(int minParticipants) {
+            this.minParticipants = minParticipants;
+            return this;
+        }
+
+        public Builder setMaxParticipants(int maxParticipants) {
+            this.maxParticipants = maxParticipants;
+            return this;
+        }
+
+        public Builder setEventStatus(EventStatus eventStatus) {
+            this.eventStatus = eventStatus;
+            return this;
+        }
+
+        public Builder setEventCategoryId(EventCategoryId eventCategoryId) {
+            this.eventCategoryId = eventCategoryId;
+            return this;
+        }
+
+        public Builder setEventOrganizerId(EventOrganizerId eventOrganizerId) {
+            this.eventOrganizerId = eventOrganizerId;
+            return this;
+        }
+
+        public Builder setEventDates(List<EventDate> eventDates) {
+            this.eventDates = eventDates;
+            return this;
+        }
+
+        public Builder setCreated(LocalDateTime created) {
+            this.created = created;
+            return this;
+        }
+
+        public Builder setUpdated(LocalDateTime updated) {
+            this.updated = updated;
+            return this;
+        }
+
+        public Event build()
+        {
+            List<ValidationError> errors = new ArrayList<>();
+
+            if(name == null || name.isBlank())
+            {
+                errors.add(new ValidationError("name","must not be empty"));
+            }
+
+            if(location == null || location.isBlank())
+            {
+                errors.add(new ValidationError("location","must not be empty"));
+            }
+
+            if(price == null || price.signum() <= 0)
+            {
+                errors.add(new ValidationError("price","must be greater than 0"));
+            }
+
+            if(minParticipants <= 0)
+            {
+                errors.add(new ValidationError("minParticipants","must be greater than 0"));
+            }
+
+            if(maxParticipants <= 0)
+            {
+                errors.add(new ValidationError("maxParticipants","must be greater than 0"));
+            }
+
+            if(maxParticipants < minParticipants)
+            {
+                errors.add(new ValidationError("maxParticipants","must not be less than minimum participants"));
+            }
+
+            if(eventStatus == null)
+            {
+                errors.add(new ValidationError("eventStatus","must not be null"));
+            }
+
+            if(eventCategoryId == null)
+            {
+                errors.add(new ValidationError("eventCategoryId","must not be null"));
+            }
+
+            if (!errors.isEmpty()) {
+                throw new DomainValidationException("Event", errors);
+            }
+
+            return new Event(this);
+        }
     }
 }

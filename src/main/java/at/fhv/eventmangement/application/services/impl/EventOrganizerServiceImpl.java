@@ -5,8 +5,8 @@ import at.fhv.eventmangement.application.form.EventOrganizerForm;
 import at.fhv.eventmangement.application.mappers.EventOrganizerMapper;
 import at.fhv.eventmangement.application.services.EventOrganizerService;
 import at.fhv.eventmangement.domain.exceptions.EventOrganizerAlreadyExistsException;
-import at.fhv.eventmangement.domain.model.ContactInfoBuilder;
-import at.fhv.eventmangement.domain.model.EventOrganizerBuilder;
+import at.fhv.eventmangement.domain.model.ContactInfo;
+import at.fhv.eventmangement.domain.model.EventOrganizer;
 import at.fhv.eventmangement.domain.repositories.EventOrganizerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,11 +35,11 @@ public class EventOrganizerServiceImpl implements EventOrganizerService {
             throw new EventOrganizerAlreadyExistsException();
         }
 
-        eventOrganizerRepository.save(EventOrganizerBuilder.eventOrganizer()
-                .contactInfo(ContactInfoBuilder.contactInfo()
-                        .name(name)
-                        .address(form.getAddress().trim())
-                        .email(form.getEmail().trim())
+        eventOrganizerRepository.save(EventOrganizer.builder()
+                .setContactInfo(ContactInfo.builder()
+                        .setName(name)
+                        .setAddress(form.getAddress().trim())
+                        .setEmail(form.getEmail().trim())
                         .build())
                 .build());
     }
